@@ -1,0 +1,159 @@
+{
+  "summary": {
+    "health_score": 74,
+    "previous_score": 62,
+    "business_type": "SaaS / Developer Tool (Open-Source Library)",
+    "audit_date": "2026-10-21",
+    "url": "https://table.jugaaadi.com/",
+    "top_findings": [
+      "Security headers missing (HSTS, CSP, X-Frame-Options) — server-level fix needed",
+      "1.24 MB single JS bundle — code-splitting refactor needed",
+      "No social proof (GitHub stars, npm downloads, testimonials)",
+      "No author bio or credentials section",
+      "Performance (CWV) at risk — LCP/INP blocked by large bundle and CSR"
+    ],
+    "quick_wins": [
+      "Add security headers at nginx/Cloudflare (1 hour)",
+      "Configure nginx error_page 404 /404.html",
+      "Register Google Search Console and submit sitemap",
+      "Add GitHub stars badge when project gains traction",
+      "Add IndexNow key for Bing/Yandex"
+    ],
+    "fixes_applied": [
+      "trailingSlash: true — docs canonicals match served URLs",
+      "JSON-LD @graph with 7 linked entities (Organization, Person, WebSite, WebPage, SoftwareApplication, SoftwareSourceCode)",
+      "Static pre-JS content in #root and expanded noscript (~600 words)",
+      "llms.txt with Markdown links, ai-catalog.json ARD 1.0",
+      "robots.txt with 9 AI bot directives",
+      "Definitional intro, expanded features, docs links, Get Started CTA",
+      "Meta description trimmed to 152 chars",
+      "Branded 404.html, GitHub Issues link in footer"
+    ]
+  },
+  "categories": [
+    {
+      "name": "Technical SEO",
+      "score": 84,
+      "weight": 22,
+      "what_works": [
+        "HTTPS enforced, single 301 hop",
+        "HTTP/3 via Cloudflare with brotli/zstd",
+        "robots.txt with 9 AI bot directives",
+        "Valid sitemap index, docs sitemap with trailing slashes",
+        "Docs canonicals match served URLs",
+        "Static pre-JS content with h1 and docs links",
+        "Real 404 status codes",
+        "JSON-LD @graph in raw HTML"
+      ],
+      "findings": [
+        {"title": "Security headers missing", "severity": "High", "description": "No HSTS, CSP, X-Frame-Options.", "recommendation": "Add at nginx/Cloudflare"},
+        {"title": "nginx 404 page not branded", "severity": "Medium", "description": "404.html deployed but nginx needs error_page directive.", "recommendation": "Add error_page 404 /404.html to nginx config"},
+        {"title": "Docs description truncated", "severity": "Low", "description": "Fixed tagline but Docusaurus may still truncate.", "recommendation": "Add explicit description frontmatter to docs pages"}
+      ]
+    },
+    {
+      "name": "Content Quality",
+      "score": 62,
+      "weight": 23,
+      "what_works": [
+        "Definitional intro paragraph with target keywords",
+        "Feature descriptions expanded to ~45 words each",
+        "FAQ with 8 Q&A pairs",
+        "Meta description within SERP limits",
+        "Content appears human-authored"
+      ],
+      "findings": [
+        {"title": "No social proof", "severity": "High", "description": "No GitHub stars, npm downloads, testimonials.", "recommendation": "Add badges when metrics exist"},
+        {"title": "No author bio", "severity": "Medium", "description": "Mateen Khan named but no credentials.", "recommendation": "Add 2-3 sentence bio section"},
+        {"title": "No comparison positioning", "severity": "Medium", "description": "No vs AG Grid, Handsontable content.", "recommendation": "Add comparison section for competitive queries"}
+      ]
+    },
+    {
+      "name": "On-Page SEO",
+      "score": 82,
+      "weight": 20,
+      "what_works": [
+        "Title, description, canonical, OG (8 tags), Twitter Card (4 tags)",
+        "Pre-JS h1 visible without JavaScript",
+        "Favicon SVG + apple-touch-icon + manifest",
+        "Docs links in nav, footer, noscript",
+        "Semantic landmarks (header, main, nav, footer)"
+      ],
+      "findings": [
+        {"title": "Title at 70 chars", "severity": "Low", "description": "At upper SERP limit.", "recommendation": "Consider trimming to 60 chars"}
+      ]
+    },
+    {
+      "name": "Schema / Structured Data",
+      "score": 88,
+      "weight": 10,
+      "what_works": [
+        "@graph with 7 linked entities, all valid",
+        "WebSite and WebPage with inLanguage",
+        "SoftwareApplication with image, installUrl, dateModified",
+        "SoftwareSourceCode with proper programmingLanguage",
+        "FAQPage with 8 Q&A pairs",
+        "BreadcrumbList on docs pages (auto-generated)"
+      ],
+      "findings": [
+        {"title": "softwareVersion hardcoded", "severity": "Low", "description": "Will go stale.", "recommendation": "Inject from package.json at build time"},
+        {"title": "No aggregateRating", "severity": "Info", "description": "Can't fabricate. Add when real reviews exist.", "recommendation": "None until real data"}
+      ]
+    },
+    {
+      "name": "Performance (CWV)",
+      "score": 50,
+      "weight": 10,
+      "what_works": [
+        "Hashed assets use immutable cache headers",
+        "Cloudflare brotli/zstd compression"
+      ],
+      "findings": [
+        {"title": "1.24 MB single JS bundle", "severity": "High", "description": "Code-splitting needed.", "recommendation": "React.lazy for demo, manual chunks in Vite"},
+        {"title": "389 inline data-URI images", "severity": "High", "description": "Heavy DOM on mount.", "recommendation": "Virtualize grid rows"}
+      ]
+    },
+    {
+      "name": "AI Search Readiness",
+      "score": 78,
+      "weight": 10,
+      "what_works": [
+        "9 AI bot directives in robots.txt",
+        "llms.txt with Markdown links (passes Lighthouse)",
+        "llms-full.txt comprehensive reference",
+        "ai-catalog.json ARD 1.0 valid",
+        "Static content visible without JS (pre-JS + noscript)",
+        "Real 404s for unknown paths"
+      ],
+      "findings": [
+        {"title": "No Content-Signal in robots.txt", "severity": "Low", "description": "Optional draft spec.", "recommendation": "Add when spec matures"},
+        {"title": "1177 unnamed interactive nodes", "severity": "Medium", "description": "Demo grid cells lack aria-labels.", "recommendation": "Add aria-labels to cell inputs"}
+      ]
+    },
+    {
+      "name": "Images",
+      "score": 65,
+      "weight": 5,
+      "what_works": [
+        "og-image.png (1200x630)",
+        "favicon.svg + apple-touch-icon.png",
+        "Dynamic images have alt text"
+      ],
+      "findings": [
+        {"title": "No static feature screenshots", "severity": "Medium", "description": "No Google Images traffic.", "recommendation": "Add 3-4 annotated feature screenshots"}
+      ]
+    }
+  ],
+  "action_plan": {
+    "phases": [
+      {"name": "Phase 1: Server Config", "timeframe": "This week", "items": ["Add security headers at nginx/Cloudflare", "Configure error_page 404 /404.html in nginx", "Register Google Search Console"]},
+      {"name": "Phase 2: Content & Authority", "timeframe": "Weeks 2-3", "items": ["Add author bio section", "Add GitHub stars/npm badges when available", "Add comparison section vs alternatives"]},
+      {"name": "Phase 3: Performance", "timeframe": "Month 2", "items": ["Code-split with React.lazy", "Virtualize grid rows", "Lazy-load demo below hero"]},
+      {"name": "Phase 4: Ongoing", "timeframe": "Ongoing", "items": ["Monitor CWV in Search Console", "Add IndexNow", "Update softwareVersion from package.json at build"]}
+    ]
+  },
+  "artifacts": {
+    "findings_dir": "findings/",
+    "screenshots_dir": "screenshots/"
+  }
+}
