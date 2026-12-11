@@ -13,6 +13,10 @@
   the selected cell in view.
 
 ### Fixed
+- Dragging a column or row border no longer redraws the table on every move.
+  The new size is written straight onto the cells of that column, or onto that
+  row, while the pointer moves, and saved once on release. Frozen columns and
+  group headings follow.
 - Selecting a cell or dragging a range no longer redraws every cell in the table.
   Only the cells whose outline changed are redrawn, and a column's own `cell`
   renderer no longer runs again when the selection moves.

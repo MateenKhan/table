@@ -17,6 +17,7 @@ import {
   useReactTable,
 } from '@tanstack/react-table'
 import React from 'react'
+import { useLiveColumnResize } from './useLiveColumnResize'
 import type { Person } from './makeData'
 
 import { useSkipper } from './hooks'
@@ -1130,7 +1131,10 @@ export const App = ({
     [merges],
   )
 
+  const liveResize = useLiveColumnResize<(typeof data)[number]>()
   const table = useReactTable({
+    onColumnSizingChange: liveResize.onColumnSizingChange,
+    onColumnSizingInfoChange: liveResize.onColumnSizingInfoChange,
     data,
     columns,
     defaultColumn,
@@ -1390,6 +1394,7 @@ export const App = ({
   // Every cell whose DISPLAYED text contains the query, over the currently
   // filtered/sorted rows (so it matches what the user sees), across all pages.
   // Attachment columns are skipped (their value has no meaningful text).
+  liveResize.table.current = table
   const findMatches = React.useMemo(() => {
     const needle = findText.trim().toLowerCase()
     const out: { rowId: string; columnId: string; pos: number }[] = []
@@ -2514,6 +2519,7 @@ export const App = ({
               <div className="min-h-0 flex-1">
                 <CustomTable
                   table={table}
+                  showColumnSizing={liveResize.show}
                   opsSlot={opsSlot}
                   readOnly={readOnly}
                   onAddRow={addRow}

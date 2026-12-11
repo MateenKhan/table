@@ -11,6 +11,8 @@ import React from 'react'
 import { createPortal } from 'react-dom'
 import { CellDecoration, useCellSelection } from '../useCellSelection'
 import { useRowWindow } from '../useRowWindow'
+import { planColumnSizes, showColumnSizes, type HeaderSpan } from '../columnSizes'
+import type { ShowColumnSizing } from '../useLiveColumnResize'
 import type { CellPos } from '../useCellSelection'
 import { useThumbnailMetrics } from '../thumbnailSize'
 import useColumnDrag from '../useColumnDrag'
@@ -325,6 +327,23 @@ export function letterForColumn(
 // Sticky offsets for a header cell. Headers are used rather than columns so the
 // math stays correct for the grouped header rows, where a single cell spans
 // several leaf columns.
+const DEFAULT_COLUMN_SIZE_PX = 150
+const ADD_COLUMN_WIDTH_PX = 40
+const DEFAULT_COLUMN_MIN_PX = 20
+
+function leafColumnIds<T extends RowData>(header: Header<T, unknown>): string[] {
+  return header
+    .getLeafHeaders()
+    .filter((leaf) => leaf.subHeaders.length === 0)
+    .map((leaf) => leaf.column.id)
+}
+
+function sizeWith<T extends RowData>(column: Column<T, unknown>, sizing: Record<string, number>): number {
+  const { size, minSize, maxSize } = column.columnDef
+  const wanted = sizing[column.id] ?? size ?? DEFAULT_COLUMN_SIZE_PX
+  return Math.min(Math.max(minSize ?? DEFAULT_COLUMN_MIN_PX, wanted), maxSize ?? Number.MAX_SAFE_INTEGER)
+}
+
 function getHeaderPinningStyles<T extends RowData>(
   table: Table<T>,
   header: Header<T, unknown>,
@@ -438,6 +457,7 @@ type Props<T extends RowData> = {
   disableHorizontalWheel?: boolean
   disableOneWayTouchScroll?: boolean
   virtualRows?: boolean
+  showColumnSizing?: ShowColumnSizing
   mergedCells?: MergeMap
   onMergeCells?: (anchorRow: number, anchorCol: number, rowSpan: number, colSpan: number) => void
   onUnmergeCells?: (anchorRow: number, anchorCol: number, rowSpan: number, colSpan: number) => void
@@ -464,6 +484,7 @@ export function CustomTable<T extends RowData>({
   disableHorizontalWheel = false,
   disableOneWayTouchScroll = false,
   virtualRows = false,
+  showColumnSizing,
   mergedCells = [],
   onMergeCells,
   onUnmergeCells,
@@ -481,6 +502,42 @@ export function CustomTable<T extends RowData>({
   // Browser-style find highlight (App owns the query + matches; cells paint).
   const findHl = useFindHighlight()
   const tableRef = React.useRef<HTMLTableElement>(null)
+  const sizeGroups = {
+    left: table.getLeftVisibleLeafColumns().map((column) => column.id),
+    center: table.getCenterVisibleLeafColumns().map((column) => column.id),
+    right: table.getRightVisibleLeafColumns().map((column) => column.id),
+  }
+  const touchedColumns = React.useRef(new Set<string>())
+  React.useLayoutEffect(() => {
+    if (!showColumnSizing) return
+    showColumnSizing.current = (sizing) => {
+      const element = tableRef.current
+      if (!sizing || !element) {
+        touchedColumns.current.clear()
+        return
+      }
+      const spans: HeaderSpan[] = table
+        .getHeaderGroups()
+        .flatMap((group) => group.headers)
+        .filter((header) => header.subHeaders.length > 0 && !header.isPlaceholder)
+        .map((header) => ({ headerId: header.id, leafIds: leafColumnIds(header) }))
+      showColumnSizes({
+        table: element,
+        live: planColumnSizes(sizeGroups, (id) => {
+          const column = table.getColumn(id)
+          return column ? sizeWith(column, sizing) : 0
+        }),
+        saved: planColumnSizes(sizeGroups, (id) => table.getColumn(id)?.getSize() ?? 0),
+        touched: touchedColumns.current,
+        spans,
+        leftShiftPx: ROW_NUMBER_WIDTH,
+        extraWidthPx: ROW_NUMBER_WIDTH + (onAddColumn ? ADD_COLUMN_WIDTH_PX : 0),
+      })
+    }
+    return () => {
+      showColumnSizing.current = null
+    }
+  })
   // Column drag-and-drop. Everything it does between pick-up and drop is
   // imperative (see useColumnDrag), so a drag never re-renders this component.
   const drag = useColumnDrag(table, tableRef)
@@ -920,16 +977,21 @@ export function CustomTable<T extends RowData>({
     event.stopPropagation()
     const startY = event.clientY
     const startHeight = rowHeights[dataRowIndex] ?? metrics.rowHeight
+    const rowElement = (event.currentTarget as HTMLElement).closest('tr')
+    let dragged: number | null = null
     const onMove = (moveEvent: PointerEvent) => {
       const next = Math.max(
         ROW_MIN_HEIGHT,
         Math.min(ROW_MAX_HEIGHT, startHeight + (moveEvent.clientY - startY)),
       )
-      setRowHeights((prev) => ({ ...prev, [dataRowIndex]: next }))
+      dragged = next
+      if (rowElement) rowElement.style.height = `${next}px`
     }
     const onUp = () => {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
+      const settled = dragged
+      if (settled !== null) setRowHeights((prev) => ({ ...prev, [dataRowIndex]: settled }))
     }
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
@@ -1762,7 +1824,7 @@ export function CustomTable<T extends RowData>({
         // visible — silently resized every column and the grid jumped under the
         // cursor.
         className="table-fixed border-separate border-spacing-0 text-sm text-slate-700"
-        style={{ width: table.getTotalSize() + ROW_NUMBER_WIDTH + (onAddColumn ? 40 : 0) }}
+        style={{ width: table.getTotalSize() + ROW_NUMBER_WIDTH + (onAddColumn ? ADD_COLUMN_WIDTH_PX : 0) }}
       >
         <thead ref={theadRef}>
           {/* Coordinate-letter row + the corner "select all" cell. */}
