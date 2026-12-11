@@ -1,15 +1,15 @@
 import React from 'react'
-import { anchorFor, planEditorBox, planEditorPadding } from '../editorBox'
+import { CELL_LINE_HEIGHT, LINE_BREAK, anchorFor, planEditorBox, planEditorPadding } from '../editorBox'
 
 const EDITOR_BORDER_PX = 2
 const EDITOR_PAD_BOTTOM_PX = 2
 const EDITOR_CARET_ROOM_PX = 2
-const EDITOR_LINE_HEIGHT = 1.25
 const EDITOR_LAYER = 6
 const EDITING_CELL_LAYER = 2
 const EDITOR_ACCENT = 'var(--jt-accent, #ff3b1d)'
 const EDITOR_SHADOW = '0 2px 6px rgba(15, 23, 42, 0.2)'
 const SCROLL_FRAME_SELECTOR = '[data-row-drag-scroll]'
+const BLANK_LINE = '\u00a0'
 
 export type CellEditorElement = HTMLInputElement | HTMLTextAreaElement
 
@@ -21,6 +21,7 @@ export type CellEditorBoxProps = {
   textStyle: React.CSSProperties
   background: string
   wrap: boolean
+  restLines: number
   overlay?: React.ReactNode
   className?: string
   style?: React.CSSProperties
@@ -38,13 +39,13 @@ const INHERITED_TEXT: React.CSSProperties = {
   fontWeight: 'inherit',
   fontStyle: 'inherit',
   letterSpacing: 'inherit',
-  lineHeight: EDITOR_LINE_HEIGHT,
+  lineHeight: CELL_LINE_HEIGHT,
   overflowWrap: 'anywhere',
   boxSizing: 'border-box',
   margin: 0,
 }
 
-function fitEditor(box: HTMLElement, field: HTMLTextAreaElement, overlay: HTMLElement | null, wrap: boolean): void {
+function fitEditor(box: HTMLElement, field: HTMLTextAreaElement, overlay: HTMLElement | null, wrap: boolean, restLines: number): void {
   const cell = box.closest<HTMLElement>('td') ?? box.parentElement
   if (!cell) return
   const parent = (box.offsetParent as HTMLElement | null) ?? cell
@@ -66,7 +67,7 @@ function fitEditor(box: HTMLElement, field: HTMLTextAreaElement, overlay: HTMLEl
     else if (other.style.right) clearRight = Math.min(clearRight, pinned.left)
   }
   const cellStyle = getComputedStyle(cell)
-  const padding = planEditorPadding(cellHeight - 2 * EDITOR_BORDER_PX, pixels(getComputedStyle(field).lineHeight), EDITOR_PAD_BOTTOM_PX)
+  const padding = planEditorPadding(cellHeight - 2 * EDITOR_BORDER_PX, restLines * pixels(getComputedStyle(field).lineHeight), EDITOR_PAD_BOTTOM_PX)
   const layers = overlay ? [field, overlay] : [field]
   const flow = (whiteSpace: string) => layers.forEach((layer) => { layer.style.whiteSpace = whiteSpace })
 
@@ -110,6 +111,7 @@ export function CellEditorBox({
   textStyle,
   background,
   wrap,
+  restLines,
   overlay,
   className,
   style,
@@ -139,8 +141,8 @@ export function CellEditorBox({
   }, [])
 
   React.useLayoutEffect(() => {
-    if (boxRef.current && fieldRef.current) fitEditor(boxRef.current, fieldRef.current, overlayRef.current, wrap)
-  }, [value, wrap, hasOverlay, textStyle.textAlign, textStyle.fontSize, textStyle.fontFamily])
+    if (boxRef.current && fieldRef.current) fitEditor(boxRef.current, fieldRef.current, overlayRef.current, wrap, restLines)
+  }, [value, wrap, restLines, hasOverlay, textStyle.textAlign, textStyle.fontSize, textStyle.fontFamily])
 
   const followScroll = () => {
     if (!overlayRef.current || !fieldRef.current) return
@@ -150,9 +152,19 @@ export function CellEditorBox({
 
   return (
     <>
-      <span aria-hidden="true" style={{ visibility: 'hidden' }}>
-        {' '}
-      </span>
+      {restLines > 1 ? (
+        <div
+          aria-hidden="true"
+          data-jt="editor-rest"
+          style={{ ...textStyle, visibility: 'hidden', whiteSpace: 'pre', lineHeight: CELL_LINE_HEIGHT }}
+        >
+          {Array.from({ length: restLines }, () => BLANK_LINE).join(LINE_BREAK)}
+        </div>
+      ) : (
+        <span aria-hidden="true" data-jt="editor-rest" style={{ visibility: 'hidden' }}>
+          {BLANK_LINE}
+        </span>
+      )}
       <div
         ref={boxRef}
         data-jt="editor"

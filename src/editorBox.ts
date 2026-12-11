@@ -16,8 +16,15 @@ export type EditorBoxPlan = {
 
 export type EditorPadding = { top: number; bottom: number }
 
-export function planEditorPadding(innerHeight: number, lineHeight: number, bottomMost: number): EditorPadding {
-  const top = Math.max(0, (innerHeight - lineHeight) / 2)
+export const CELL_LINE_HEIGHT = 1.25
+export const LINE_BREAK = '\n'
+
+export function lineCount(text: string): number {
+  return text.split(LINE_BREAK).length
+}
+
+export function planEditorPadding(innerHeight: number, textHeight: number, bottomMost: number): EditorPadding {
+  const top = Math.max(0, (innerHeight - textHeight) / 2)
   return { top, bottom: Math.min(bottomMost, top) }
 }
 

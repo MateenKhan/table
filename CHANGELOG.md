@@ -11,6 +11,12 @@
   on screen.
 - With `virtualRows`, moving the selection by keyboard scrolls the table to keep
   the selected cell in view.
+- Line breaks inside a cell. While typing in a text cell, Ctrl+Enter, Alt+Enter
+  or Cmd+Enter starts a new line where the caret is; Enter alone still saves. A
+  pasted line break is kept. A saved cell with line breaks shows its lines and
+  its row grows to fit them. Number, date and list cells and formulas stay on
+  one line: there the same keys save as before and a pasted line break becomes a
+  space.
 
 ### Changed
 - Typing in a cell now happens in one box that covers the whole cell. The box
@@ -18,10 +24,11 @@
   left for right-aligned cells), stops at the edge of the table frame or at a
   frozen column, and from there wraps and grows downwards. List and date cells
   stay on one line so their list or calendar stays under the cell. The text does
-  not move when the box opens. A pasted line break becomes a space.
+  not move when the box opens.
 - The box is a `<textarea>` inside `[data-jt="editor"]`. Page code or tests that
   looked for `td input` while a cell is being edited must look for `td textarea`.
-  A cell at rest is still a read-only `<input>`.
+  A cell at rest is still a read-only `<input>`, except a cell whose text has a
+  line break, which is a `<div data-jt="cell-lines">`.
 - Opening a cell (double-click, Enter, F2 or a second tap) leaves the caret after
   the text with nothing selected. Before, a cell that had been edited earlier
   reopened with all its text selected. List cells still open with their text

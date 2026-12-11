@@ -42,6 +42,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         label: 'Edit the cell — or open the preview on an image cell',
       },
       { keys: ['F2'], label: 'Edit the cell, keeping its current value' },
+      { keys: ['Ctrl', 'Enter'], label: 'Start a new line in the text cell being typed in' },
       { keys: ['A…Z', '0…9'], label: 'Start typing to overwrite the cell' },
       { keys: ['Esc'], label: 'Cancel editing, clear selection, or close a preview' },
       { keys: ['Delete', 'Backspace'], label: 'Clear the selected cells' },

@@ -32,7 +32,7 @@ function stub(target: object, name: string, descriptor: PropertyDescriptor): voi
 const pixels = (value: string) => parseFloat(value) || 0
 const isFrame = (element: Element) => element.hasAttribute('data-row-drag-scroll')
 const innerWidthOf = (field: HTMLElement) => pixels(field.parentElement!.style.width)
-const textWidthOf = (field: HTMLTextAreaElement) => field.value.length * CHAR_PX
+const textWidthOf = (field: HTMLTextAreaElement) => Math.max(...field.value.split('\n').map((line) => line.length)) * CHAR_PX
 
 beforeAll(() => {
   const computed = window.getComputedStyle.bind(window)
@@ -60,7 +60,8 @@ beforeAll(() => {
   stub(Element.prototype, 'scrollHeight', {
     get(this: HTMLTextAreaElement) {
       const wrapped = this.style.whiteSpace === 'pre-wrap'
-      const lines = wrapped ? Math.max(1, Math.ceil(textWidthOf(this) / innerWidthOf(this))) : 1
+      const rowsOf = (line: string) => (wrapped ? Math.max(1, Math.ceil((line.length * CHAR_PX) / innerWidthOf(this))) : 1)
+      const lines = this.value.split('\n').reduce((total, line) => total + rowsOf(line), 0)
       return lines * LINE_PX + pixels(this.style.paddingTop) + pixels(this.style.paddingBottom)
     },
   })
@@ -89,6 +90,8 @@ const cell = (columnId: string, rowIndex: number) =>
   document.querySelectorAll<HTMLElement>(`tbody td[data-col-id="${columnId}"]`)[rowIndex]
 const boxes = () => [...document.querySelectorAll<HTMLElement>('[data-jt="editor"]')]
 const shown = (columnId: string, rowIndex: number) => (cell(columnId, rowIndex).querySelector('input') as HTMLInputElement).value
+const linesShown = (columnId: string, rowIndex: number) => cell(columnId, rowIndex).querySelector<HTMLElement>('[data-jt="cell-lines"]')
+const caretOf = (field: HTMLTextAreaElement) => [field.selectionStart, field.selectionEnd]
 const selectedCells = () =>
   [...document.querySelectorAll<HTMLElement>('tbody td[data-col-id]')].filter((td) => td.querySelector('[data-jt="selection"]'))
 
@@ -210,12 +213,86 @@ describe('SpreadsheetTable — the box a cell is typed in', () => {
     expect(shown('name', 1)).toBe('Item 1')
   })
 
-  it('turns a pasted line break into a space', () => {
+  it('starts a new line where the caret is on Ctrl+Enter, Alt+Enter or Cmd+Enter, and keeps typing', () => {
+    render(<SpreadsheetTable columns={columns} data={data} />)
+    const { box, field } = open('name', 1)
+    expect(pixels(box.style.height)).toBe(CELL_HEIGHT_PX)
+    field.setSelectionRange(4, 4)
+    fireEvent.keyDown(field, { key: 'Enter', ctrlKey: true })
+    expect(boxes().length).toBe(1)
+    expect(document.activeElement).toBe(field)
+    expect(field.value).toBe('Item\n 1')
+    expect(caretOf(field)).toEqual([5, 5])
+    expect(pixels(box.style.height)).toBeGreaterThanOrEqual(CELL_HEIGHT_PX + LINE_PX / 2)
+    expect(pixels(box.style.width)).toBe(CELL_WIDTH_PX)
+    const twoLines = pixels(box.style.height)
+    fireEvent.keyDown(field, { key: 'Enter', altKey: true })
+    expect(field.value).toBe('Item\n\n 1')
+    expect(caretOf(field)).toEqual([6, 6])
+    expect(pixels(box.style.height)).toBe(twoLines + LINE_PX)
+    field.setSelectionRange(0, 4)
+    fireEvent.keyDown(field, { key: 'Enter', metaKey: true })
+    expect(field.value).toBe('\n\n\n 1')
+    expect(caretOf(field)).toEqual([1, 1])
+  })
+
+  it('shows the lines in the cell once saved, and opens them again where they were', () => {
+    render(<SpreadsheetTable columns={columns} data={data} />)
+    expect(linesShown('name', 1)).toBeNull()
+    const first = open('name', 1)
+    const oneLinePadding = pixels(first.field.style.paddingTop)
+    expect(oneLinePadding).toBe((CELL_HEIGHT_PX - 4 - LINE_PX) / 2)
+    type(first.field, 'Soft')
+    first.field.setSelectionRange(4, 4)
+    fireEvent.keyDown(first.field, { key: 'Enter', ctrlKey: true })
+    type(first.field, 'Soft\nclose')
+    fireEvent.keyDown(first.field, { key: 'Enter' })
+    expect(boxes().length).toBe(0)
+    const lines = linesShown('name', 1)!
+    expect(lines.textContent).toBe('Soft\nclose')
+    expect(lines.style.whiteSpace).toBe('pre')
+    expect(cell('name', 1).querySelectorAll('input, textarea').length).toBe(0)
+    expect(linesShown('name', 2)).toBeNull()
+    const again = open('name', 1)
+    expect(again.field.value).toBe('Soft\nclose')
+    expect(caretOf(again.field)).toEqual([10, 10])
+    expect(pixels(again.field.style.paddingTop)).toBeLessThan(oneLinePadding)
+    expect(cell('name', 1).querySelector('[data-jt="editor-rest"]')!.textContent!.split('\n').length).toBe(2)
+    type(again.field, 'Soft close')
+    fireEvent.keyDown(again.field, { key: 'Enter' })
+    expect(linesShown('name', 1)).toBeNull()
+    expect(shown('name', 1)).toBe('Soft close')
+  })
+
+  it('keeps a pasted line break in a text cell', () => {
     render(<SpreadsheetTable columns={columns} data={data} />)
     const { field } = open('name', 1)
-    type(field, 'Soft\nclose')
+    type(field, 'Soft\r\nclose')
+    expect(field.value).toBe('Soft\nclose')
     fireEvent.keyDown(field, { key: 'Enter' })
-    expect(shown('name', 1)).toBe('Soft close')
+    expect(linesShown('name', 1)!.textContent).toBe('Soft\nclose')
+  })
+
+  it('keeps a number, a list choice and a formula on one line', () => {
+    render(<SpreadsheetTable columns={columns} data={data} />)
+    const rate = open('rate', 1)
+    type(rate.field, '12\n5')
+    expect(rate.field.value).toBe('12 5')
+    type(rate.field, '125')
+    rate.field.setSelectionRange(2, 2)
+    fireEvent.keyDown(rate.field, { key: 'Enter', ctrlKey: true })
+    expect(boxes().length).toBe(0)
+    expect(shown('rate', 1)).toBe('125.00')
+    const unit = open('unit', 2)
+    type(unit.field, 'ea\nch')
+    expect(unit.field.value).toBe('ea ch')
+    fireEvent.keyDown(unit.field, { key: 'Escape' })
+    const formula = open('name', 3)
+    type(formula.field, '=1+\n2')
+    expect(formula.field.value).toBe('=1+ 2')
+    fireEvent.keyDown(formula.field, { key: 'Enter', ctrlKey: true })
+    expect(boxes().length).toBe(0)
+    expect(linesShown('name', 3)).toBeNull()
   })
 
   it('saves when the box loses the caret to something else', () => {
@@ -254,6 +331,8 @@ describe('planEditorBox', () => {
 
   it('centres one line in the cell and always leaves room for it', () => {
     expect(planEditorPadding(36, 20, 2)).toEqual({ top: 8, bottom: 2 })
+    expect(planEditorPadding(76, 3 * 20, 2)).toEqual({ top: 8, bottom: 2 })
+    expect(planEditorPadding(36, 3 * 20, 2)).toEqual({ top: 0, bottom: 0 })
     for (let innerHeight = 10; innerHeight <= 120; innerHeight += 1) {
       for (const lineHeight of [12, 17.5, 20, 28]) {
         const padding = planEditorPadding(innerHeight, lineHeight, 2)

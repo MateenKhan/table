@@ -38,6 +38,7 @@ import {
 } from '../formulaPointing'
 import FileDropzone from './FileDropzone'
 import { CellEditorBox, type CellEditorElement } from './CellEditorBox'
+import { CELL_LINE_HEIGHT, LINE_BREAK, lineCount } from '../editorBox'
 
 /**
  * Colours for the live formula overlay (see `formulaHighlight.ts` and the
@@ -67,7 +68,7 @@ const HIGHLIGHT_COLORS: Partial<Record<HighlightKind, string>> = {
 }
 
 // The arrow keys point mode takes over, and the row/column step each one means.
-const LINE_BREAKS = /\r?\n/g
+const LINE_BREAKS = /\r\n?|\n/g
 const EDITOR_BACKGROUND = '#ffffff'
 
 const ARROW_DELTA: Record<string, [number, number]> = {
@@ -183,6 +184,8 @@ function EditableCellInner<T extends RowData>({
   const mixed = typeOptions?.type === 'mixed'
   const dropdownType = typeOptions?.type === 'dropdown'
   const dropdownSettings = typeOptions?.dropdown
+  const manyLines = !dropdownType && !dateType && !numeric
+  const keepsLineBreaks = (text: string) => manyLines && !text.trimStart().startsWith('=')
   const dropdownOpen = dropdownType && isEditing && !draft.trimStart().startsWith('=')
   const dropdownOptions = React.useMemo(
     () => (dropdownType && isEditing ? columnOptions(table, columnId, dropdownSettings) : []),
@@ -491,6 +494,12 @@ function EditableCellInner<T extends RowData>({
     if (event.key === 'Enter') {
       event.preventDefault()
       endPointing()
+      if (modified && keepsLineBreaks(draft)) {
+        const from = input?.selectionStart ?? draft.length
+        const to = input?.selectionEnd ?? from
+        writeDraft({ draft: `${draft.slice(0, from)}${LINE_BREAK}${draft.slice(to)}`, caret: from + 1 })
+        return
+      }
       selection?.stopEditing('down')
       return
     }
@@ -543,7 +552,8 @@ function EditableCellInner<T extends RowData>({
    */
   const onDraftChange = (event: React.ChangeEvent<CellEditorElement>) => {
     dropdownTouched.current = true
-    setDraft(event.target.value.replace(LINE_BREAKS, ' '))
+    const typed = event.target.value
+    setDraft(typed.replace(LINE_BREAKS, keepsLineBreaks(typed) ? LINE_BREAK : ' '))
   }
 
   // Committing an edit while focus is still inside the cell's own date popover
@@ -591,7 +601,22 @@ function EditableCellInner<T extends RowData>({
     ...(fmt.fontFamily ? { fontFamily: fmt.fontFamily } : {}),
   }
 
-  const displayInput = (
+  const displayInput = display.includes(LINE_BREAK) ? (
+    <div
+      data-jt="cell-lines"
+      title={formula ? formula : undefined}
+      className={`w-full${formula ? ' italic' : ''}`}
+      style={{
+        ...textStyle,
+        whiteSpace: 'pre',
+        lineHeight: CELL_LINE_HEIGHT,
+        overflow: 'hidden',
+        pointerEvents: 'none',
+      }}
+    >
+      {display}
+    </div>
+  ) : (
     <input
       ref={attachDisplay}
       value={display}
@@ -654,6 +679,7 @@ function EditableCellInner<T extends RowData>({
         textStyle={textStyle}
         background={fmt.bg || EDITOR_BACKGROUND}
         wrap={!dropdownType && !dateType}
+        restLines={lineCount(display)}
         overlay={coloured ? formulaTokens() : undefined}
         className={dropdownOpen ? dropdownSettings?.inputClassName : undefined}
         style={{
