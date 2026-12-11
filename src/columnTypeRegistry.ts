@@ -86,6 +86,7 @@ export const BUILTIN_PRESETS: readonly ColumnTypePreset[] = [
     options: { type: 'mixed', acceptedTypes: ['text', 'image', 'file'] },
     builtin: true,
   },
+  { id: 'dropdown', label: 'Dropdown', group: 'Basic', type: 'dropdown', options: { type: 'dropdown' }, builtin: true },
   { id: 'file', label: 'File', group: 'Basic', type: 'file', options: { type: 'file' }, builtin: true },
   { id: 'image', label: 'Image', group: 'Basic', type: 'image', options: { type: 'image' }, builtin: true },
 

@@ -20,6 +20,8 @@ import {
   releaseAttachment,
 } from '../attachments'
 import { useThumbnailMetrics } from '../thumbnailSize'
+import { DropdownList } from '../dropdown/DropdownList'
+import { columnOptions, useDropdownEditor } from '../dropdown/useDropdownEditor'
 import { resolveFormat } from '../formatting'
 import { extractReferences } from '../formula'
 import { formulaRefs } from '../formulaRefs'
@@ -151,6 +153,7 @@ export function EditableCell<T extends RowData>({
   const wasEditing = React.useRef(false)
   const cancelled = React.useRef(false)
   const pendingSelect = React.useRef(false)
+  const dropdownTouched = React.useRef(false)
   // Formula point mode. `pointSession` is non-null exactly while a reference
   // cursor is live — i.e. while the arrow keys belong to the GRID rather than
   // to this input's text caret. `pendingCaret` restores the caret after a
@@ -166,6 +169,22 @@ export function EditableCell<T extends RowData>({
   const dateType = isDateType(typeOptions?.type)
   const isDatetime = typeOptions?.type === 'datetime'
   const mixed = typeOptions?.type === 'mixed'
+  const dropdownType = typeOptions?.type === 'dropdown'
+  const dropdownSettings = typeOptions?.dropdown
+  const dropdownOpen = dropdownType && isEditing && !draft.trimStart().startsWith('=')
+  const dropdownOptions = React.useMemo(
+    () => (dropdownType && isEditing ? columnOptions(table, columnId, dropdownSettings) : []),
+    [dropdownType, isEditing, table, columnId, dropdownSettings],
+  )
+  const dropdown = useDropdownEditor({
+    active: dropdownOpen,
+    draft,
+    touched: dropdownTouched.current,
+    options: dropdownOptions,
+    columnId,
+    settings: dropdownSettings,
+  })
+  const dropdownListId = React.useId()
   // Time-of-day for a `datetime` cell while it is being edited (HH:mm).
   const [timeStr, setTimeStr] = React.useState('00:00')
   // Container for the date popover, so the input's blur can tell "focus moved
@@ -195,6 +214,7 @@ export function EditableCell<T extends RowData>({
       pointSession.current = null
       pendingCaret.current = null
       const typed = selection?.takeInitialInput() ?? null
+      dropdownTouched.current = typed !== null
       // F2 asks for the caret at the end (value preserved, not selected); Enter
       // and double-click select all. Typing supplies its own char, so no select.
       const caret = selection?.takeEditCaret() ?? false
@@ -358,8 +378,29 @@ export function EditableCell<T extends RowData>({
    * cannot regress, and ordinary editing is unchanged because a key is consumed
    * only when a reference is legal at the caret.
    */
+  const commitDropdown = (typed: string, useHighlighted: boolean, move?: 'down' | 'right') => {
+    const value = dropdown.resolve(typed, useHighlighted)
+    if (value === null) {
+      cancelled.current = true
+    } else {
+      draftRef.current = value
+      setDraft(value)
+    }
+    selection?.stopEditing(move)
+  }
+
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     const input = inputRef.current
+    if (dropdownOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault()
+      dropdown.move(event.key === 'ArrowDown' ? 1 : -1)
+      return
+    }
+    if (dropdownOpen && (event.key === 'Enter' || event.key === 'Tab')) {
+      event.preventDefault()
+      commitDropdown(draftRef.current, true, event.key === 'Enter' ? 'down' : 'right')
+      return
+    }
     const caret = input?.selectionStart ?? draft.length
     const modified = event.ctrlKey || event.metaKey || event.altKey
     const delta = ARROW_DELTA[event.key]
@@ -480,6 +521,7 @@ export function EditableCell<T extends RowData>({
    * when you commit. `coerceValue` already does exactly that here.
    */
   const onDraftChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    dropdownTouched.current = true
     setDraft(event.target.value)
   }
 
@@ -488,6 +530,10 @@ export function EditableCell<T extends RowData>({
   // only focus leaving the cell commits. Non-date cells keep the old behaviour.
   const onInputBlur = (event: React.FocusEvent<HTMLInputElement>) => {
     if (dateType && popoverRef.current?.contains(event.relatedTarget as Node)) {
+      return
+    }
+    if (dropdownOpen) {
+      commitDropdown(draftRef.current, false)
       return
     }
     selection.stopEditing()
@@ -543,6 +589,13 @@ export function EditableCell<T extends RowData>({
       tabIndex={isEditing ? 0 : -1}
       title={formula && !isEditing ? formula : undefined}
       inputMode={numeric ? 'decimal' : undefined}
+      role={dropdownOpen ? 'combobox' : undefined}
+      aria-expanded={dropdownOpen || undefined}
+      aria-autocomplete={dropdownOpen ? 'list' : undefined}
+      aria-controls={dropdownOpen ? dropdownListId : undefined}
+      aria-activedescendant={
+        dropdownOpen && dropdown.activeIndex >= 0 ? `${dropdownListId}-${dropdown.activeIndex}` : undefined
+      }
       onChange={onDraftChange}
       onKeyDown={onKeyDown}
       // Clicking into the text moves the caret away from the reference the
@@ -552,7 +605,7 @@ export function EditableCell<T extends RowData>({
       onScroll={showOverlay ? syncOverlayScroll : undefined}
       className={`w-full bg-transparent outline-none${
         formula && !isEditing ? ' italic' : ''
-      }`}
+      }${dropdownOpen && dropdownSettings?.inputClassName ? ` ${dropdownSettings.inputClassName}` : ''}`}
       style={{
         ...textStyle,
         // The overlay draws the glyphs; the input keeps the caret. `caretColor`
@@ -575,6 +628,7 @@ export function EditableCell<T extends RowData>({
         // mode.
         pointerEvents: isEditing ? 'auto' : 'none',
         cursor: readOnlyColumn ? 'default' : 'cell',
+        ...(dropdownOpen ? dropdownSettings?.inputStyle : null),
       }}
     />
   )
@@ -640,6 +694,27 @@ export function EditableCell<T extends RowData>({
   ) : null
 
   /* ------------------------------------------------------------ date editor */
+
+  if (dropdownType) {
+    return (
+      <>
+        {formulaOverlay}
+        {textInput}
+        {dropdownOpen ? (
+          <DropdownList
+            anchor={inputRef.current?.closest('td') ?? inputRef.current}
+            listId={dropdownListId}
+            rows={dropdown.rows}
+            activeIndex={dropdown.activeIndex}
+            waiting={dropdown.waiting}
+            settings={dropdownSettings}
+            onPick={(value) => commitDropdown(value, false, 'down')}
+            onHover={dropdown.setActiveIndex}
+          />
+        ) : null}
+      </>
+    )
+  }
 
   if (dateType) {
     // Flush a picked value through the existing edit-teardown path: seed the

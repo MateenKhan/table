@@ -1,5 +1,7 @@
 import { RowData } from '@tanstack/react-table'
 import { format as formatDate, parse as parseDate, parseISO, isValid } from 'date-fns'
+import type { CSSProperties } from 'react'
+import { existingOption, type OptionSearch } from './dropdown/optionSearch'
 
 // The column type system. Every column declares what kind of value it holds
 // through TanStack's `meta`, and that single declaration drives formatting,
@@ -25,6 +27,24 @@ export type ColumnType =
   | 'date'
   | 'datetime'
   | 'mixed'
+  | 'dropdown'
+
+export type DropdownSettings = {
+  options?: string[]
+  optionsFromColumn?: boolean
+  allowNew?: boolean
+  search?: OptionSearch
+  searchDelayMs?: number
+  searchColumns?: string[]
+  onOptionAdded?: (value: string, columnId: string) => void
+  inputClassName?: string
+  inputStyle?: CSSProperties
+  listClassName?: string
+  listStyle?: CSSProperties
+  optionClassName?: string
+  listWidth?: number | string
+  listMaxHeight?: number
+}
 
 export type TypeOptions = {
   type?: ColumnType
@@ -59,6 +79,7 @@ export type TypeOptions = {
   // `mixed`: which kinds of content the column will accept. The logic layer
   // only stringifies mixed values; the UI decides how to render each kind.
   acceptedTypes?: ColumnType[]
+  dropdown?: DropdownSettings
   readOnly?: boolean
 }
 
@@ -228,6 +249,12 @@ export function parseTypedValue(
 
   // `mixed` keeps whatever the user typed verbatim — the UI owns interpretation.
   if (type === 'mixed') return raw
+
+  if (type === 'dropdown') {
+    const fixed = options?.dropdown
+    if (!text || fixed?.allowNew !== false || fixed.optionsFromColumn !== false || !fixed.options) return text
+    return existingOption(text, fixed.options.map((value) => ({ value }))) ?? previous ?? ''
+  }
 
   if (isDateType(type)) {
     if (!text) return ''

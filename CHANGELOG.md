@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 — 2026-12-11
+
+### Added
+- Dropdown cells: `meta: { type: 'dropdown' }` gives a column a searchable list
+  editor. The list is the column's own distinct values, a list from the page, or
+  both. Search is contains-first with fuzzy matches below (pieces of words, one
+  wrong letter); typed text that is not in the list is offered as a new entry.
+  Settings under `meta.dropdown`: `options`, `optionsFromColumn`, `allowNew`,
+  `search`, `searchDelayMs`, `searchColumns`, `onOptionAdded`, and styling for the
+  text box and the list (`inputClassName`, `inputStyle`, `listClassName`,
+  `listStyle`, `optionClassName`, `listWidth`, `listMaxHeight`). The cell stores
+  plain text. "Dropdown" is also offered in the column type menu.
+- Exported types: `ColumnType`, `TypeOptions`, `DropdownSettings`,
+  `DropdownOption`, `OptionSearch`.
+
 ## 0.3.1 — 2026-12-11
 
 ### Added

@@ -342,6 +342,50 @@ event and `{ rowIndex, columnId }`:
 
 ---
 
+## Dropdown cells
+
+A column with `meta: { type: 'dropdown' }` edits through a searchable list. The
+cell still stores plain text, so sorting, grouping, filters, copy and paste, fill
+and export work as they do for a text column, and an existing text column can be
+switched over with no conversion.
+
+```tsx
+const columns = [
+  { accessorKey: 'name', header: 'Name', meta: { type: 'dropdown', dropdown: { searchColumns: ['section', 'brand'] } } },
+  { accessorKey: 'unit', header: 'Unit', meta: { type: 'dropdown' } },
+  { accessorKey: 'grade', header: 'Grade', meta: { type: 'dropdown', dropdown: { options: ['A', 'B', 'C'], optionsFromColumn: false, allowNew: false } } },
+]
+```
+
+Typing narrows the list. Matches that contain the typed words come first (exact,
+then start of the entry, start of a word, anywhere); from the third letter,
+pieces of words (`plywd`, `hmrmdf`) and one wrong letter (`gurjen`) also match,
+listed below. The matched letters are bold. When nothing matches exactly the last
+row reads Add “what you typed”; picking it stores the text, and the next cell
+lists it. Arrow keys move, Enter or Tab picks, Escape cancels, an empty box
+clears the cell. A formula (`=…`) is left alone.
+
+All settings are optional and live under `meta.dropdown`:
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `options` | `string[]` | none | A fixed list from the page, listed first. |
+| `optionsFromColumn` | `boolean` | `true` | Also list every distinct value already in the column. |
+| `allowNew` | `boolean` | `true` | Offer typed text that is not in the list as a new entry. `false` accepts list entries only. |
+| `search` | `'fuzzy' \| 'contains' \| (query, option) => number \| null` | `'fuzzy'` | The match style, or your own rule: return a score (higher first) or `null` for no match. |
+| `searchDelayMs` | `number` | `0` up to 2,000 entries, `150` above | Wait this long after the last keystroke before searching, for example `300`. Enter during the wait still takes the best match. |
+| `searchColumns` | `string[]` | none | Other columns of the same rows to search too; what matched there is shown small beside the entry. |
+| `onOptionAdded` | `(value, columnId) => void` | none | Called when someone adds a new entry. |
+| `inputClassName`, `inputStyle` | `string`, `CSSProperties` | none | Added to the cell's text box while the list is open: border, font, colour, padding, anything CSS. |
+| `listClassName`, `listStyle` | `string`, `CSSProperties` | none | Added to the list panel. |
+| `optionClassName` | `string` | none | Added to every row of the list. |
+| `listWidth` | `number \| string` | the cell's width, at least 220 px | Width of the list. |
+| `listMaxHeight` | `number` | `280` | Tallest the list grows, in px, before it scrolls. |
+
+The list is also reachable from CSS as `[data-jt="dropdown-list"]`,
+`[data-jt="dropdown-option"]`, `[data-jt="dropdown-add"]` and
+`[data-jt="dropdown-empty"]`; the highlighted row carries `aria-selected="true"`.
+
 ## Import / export (with media)
 
 **Export** the full view from the ⚙️ Settings → *Export & share* tab. Every path

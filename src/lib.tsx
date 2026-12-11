@@ -233,6 +233,8 @@ export type { ColumnFormatOverrides }
 export type { ColumnFormat, ColumnFormats, DatePattern } from './list'
 export type { SelectionScope, CellEventInfo, ColumnInfo }
 export type { TableClassNames, TablePart }
+export type { ColumnType, DropdownSettings, TypeOptions } from './columnTypes'
+export type { DropdownOption, OptionSearch } from './dropdown/optionSearch'
 export type {
   AttachmentConfig,
   FileSizeLimitInfo,
