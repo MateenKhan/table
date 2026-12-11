@@ -228,6 +228,7 @@ type AppProps = {
   readOnly?: boolean
   disableHorizontalWheel?: boolean
   disableOneWayTouchScroll?: boolean
+  hideControls?: boolean
   embedded?: boolean
 }
 
@@ -338,6 +339,7 @@ export const App = ({
   readOnly = false,
   disableHorizontalWheel = false,
   disableOneWayTouchScroll = false,
+  hideControls = false,
   embedded = false,
 }: AppProps = {}) => {
   // Consumer theming hook for the whole-app root surface.
@@ -2360,6 +2362,7 @@ export const App = ({
                   An entry whose `node` is null is not applicable right now (no
                   second page ⇒ no pager) and is dropped before ordering. */}
               {chromeOpen || !sheetsEnabled ? (
+              <div className="shrink-0" data-jt="controls" hidden={hideControls}>
               <ActionsRow
                 className="shrink-0"
                 query={
@@ -2502,6 +2505,7 @@ export const App = ({
                   },
                 ])}
               />
+              </div>
               ) : null}
               <div className="min-h-0 flex-1">
                 <CustomTable

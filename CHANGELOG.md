@@ -9,6 +9,10 @@
   and glides on after it lifts. Parts that handle their own touch (column
   drag, resize grips) are left alone. On by default;
   `disableOneWayTouchScroll` turns it off. `useOneWayTouchScroll` is exported.
+- `SpreadsheetTable`: `hideControls` allows hiding the controls above the grid
+  (search, cell tools, actions) with a custom button on the host page. The
+  controls stay mounted while hidden, so a search in progress is kept. The area
+  carries `data-jt="controls"`.
 
 ## 0.3.0 — 2026-10-18
 

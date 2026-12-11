@@ -239,6 +239,8 @@ with `meta: { readOnly: true }`.
 | `onUploadToServer` | `(info: UploadToServerInfo) => void` | When set, an **upload-to-server button** appears on filled attachment cells; clicking it calls this with the attachment + original `File`. **No networking is shipped — you own the upload.** |
 | `onUploadClick` / `onUploadKeyDown` / `onUploadMouseDown` / `onUploadMouseUp` / `onUploadDrop` | `(event, info: UploadCellInfo) => void` | Low-level upload interaction events, each with the native DOM event + the cell. |
 | `exportEmbedLimit` | `number` | Max **bytes per attachment inline-embedded** into an exported `.json`/`.html`. Larger ones export as references. **Undefined = embed everything.** |
+| `hideControls` | `boolean` | Hides the controls above the grid (search, cell tools, actions) so the host page can show and hide them with its own button. They stay mounted, so a search or a half-typed value is kept. Default `false`. |
+| `disableOneWayTouchScroll` | `boolean` | Turns off one-way touch scroll (a finger drag moves the grid up and down or sideways, never both). Default `false`. |
 | `classNames` | `TableClassNames` | Per-part extra classes: `root`, `toolbar`, `tooltip`, `popup`, `toast`, `lightbox`. See [Theming](#theming--css-override). |
 
 `CellEventInfo` is `{ rowIndex, columnId, value }`; `ColumnInfo` is `{ id, header, type? }`;

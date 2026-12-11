@@ -105,6 +105,7 @@ export type SpreadsheetTableProps = {
   classNames?: TableClassNames
   disableHorizontalWheel?: boolean
   disableOneWayTouchScroll?: boolean
+  hideControls?: boolean
 }
 
 /**
@@ -154,6 +155,7 @@ export function SpreadsheetTable({
   classNames,
   disableHorizontalWheel,
   disableOneWayTouchScroll,
+  hideControls,
 }: SpreadsheetTableProps) {
   // Bundle every attachment-related prop into the config the cells read. Kept
   // stable across renders so the provider does not thrash.
@@ -209,6 +211,7 @@ export function SpreadsheetTable({
               exportEmbedLimit={exportEmbedLimit}
               disableHorizontalWheel={disableHorizontalWheel}
               disableOneWayTouchScroll={disableOneWayTouchScroll}
+              hideControls={hideControls}
             />
           </ConfirmProvider>
         </ToastProvider>
