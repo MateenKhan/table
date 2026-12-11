@@ -154,6 +154,7 @@ export function EditableCell<T extends RowData>({
   const cancelled = React.useRef(false)
   const pendingSelect = React.useRef(false)
   const dropdownTouched = React.useRef(false)
+  const openedWith = React.useRef('')
   // Formula point mode. `pointSession` is non-null exactly while a reference
   // cursor is live — i.e. while the arrow keys belong to the GRID rather than
   // to this input's text caret. `pendingCaret` restores the caret after a
@@ -223,13 +224,14 @@ export function EditableCell<T extends RowData>({
       // every other type keeps its exact stored text.
       const seed =
         dateType && value ? formatCellValue(value, typeOptions) : String(value ?? '')
-      setDraft(typed ?? formula ?? seed)
+      openedWith.current = typed ?? formula ?? seed
+      setDraft(openedWith.current)
       // Seed the time editor from the stored instant when a datetime cell opens.
       if (isDatetime) {
         const d = toEditableDate(value)
         setTimeStr(d ? formatDate(d, 'HH:mm') : '00:00')
       }
-      pendingSelect.current = typed === null && !caret
+      pendingSelect.current = typed === null && (!caret || dropdownType)
       inputRef.current?.focus()
       return
     }
@@ -254,6 +256,7 @@ export function EditableCell<T extends RowData>({
   // select-all has to wait for it to land.
   React.useLayoutEffect(() => {
     if (!isEditing || !pendingSelect.current) return
+    if (dropdownType && draft !== openedWith.current) return
     pendingSelect.current = false
     inputRef.current?.select()
   }, [isEditing, draft])

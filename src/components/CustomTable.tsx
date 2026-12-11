@@ -1292,6 +1292,8 @@ export function CustomTable<T extends RowData>({
               onMouseDown={(event) => selection?.onCellMouseDown(pos, event)}
               onMouseEnter={() => selection?.onCellMouseEnter(pos)}
               onDoubleClick={() => selection?.onCellDoubleClick(pos)}
+              onTouchStart={(event) => selection?.onCellTouchStart(pos, event)}
+              onTouchEnd={(event) => selection?.onCellTouchEnd(pos, event)}
               // Right-click acts on this cell. A grouped row has no backing
               // data (`dataRowIndex < 0`), so there is nothing to act on and
               // the browser keeps its own menu.

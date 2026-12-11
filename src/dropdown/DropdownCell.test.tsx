@@ -43,6 +43,18 @@ describe('dropdown cell', () => {
     expect(addRow()).toBeNull()
   })
 
+  it('opens with the whole text selected, so typing replaces it', () => {
+    render(<SpreadsheetTable columns={columnsWith()} data={data()} />)
+    const input = open(3)
+    expect(input.value).toBe('running ft')
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'running ft'.length])
+    type(input, 'runn')
+    fireEvent.keyDown(input, { key: 'Escape' })
+    const again = open(3)
+    expect(again.value).toBe('running ft')
+    expect([again.selectionStart, again.selectionEnd]).toEqual([0, 'running ft'.length])
+  })
+
   it('narrows as you type and Enter takes the best match', () => {
     const onCellChange = vi.fn()
     render(<SpreadsheetTable columns={columnsWith()} data={data()} onCellChange={onCellChange} />)

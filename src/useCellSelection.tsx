@@ -46,6 +46,8 @@ import { HistoryApi } from './useUndoHistory'
 // those are read off `row.index` only at the moment we write back.
 export type CellPos = { row: number; col: number }
 
+const TAP_SLOP_PX = 10
+
 export type CellRect = {
   top: number
   bottom: number
@@ -83,6 +85,8 @@ export type CellSelectionApi = {
   onCellMouseDown: (pos: CellPos, event: React.MouseEvent) => void
   onCellMouseEnter: (pos: CellPos) => void
   onCellDoubleClick: (pos: CellPos) => void
+  onCellTouchStart: (pos: CellPos, event: React.TouchEvent) => void
+  onCellTouchEnd: (pos: CellPos, event: React.TouchEvent) => void
   // Excel-style whole-column selection off a header click (by column id).
   // `extend` (Shift) grows a contiguous column range from the anchor column;
   // `additive` (Ctrl) adds it as a separate region for non-contiguous select.
@@ -1418,6 +1422,26 @@ export function CellSelectionProvider<T extends RowData>({
     beginEdit(pos)
   }
 
+  const touchBegan = React.useRef<{ pos: CellPos; x: number; y: number; alreadySelected: boolean } | null>(null)
+  const isOnly = (cell: CellPos | null, pos: CellPos) => cell?.row === pos.row && cell.col === pos.col
+
+  const onCellTouchStart = (pos: CellPos, event: React.TouchEvent) => {
+    const finger = event.touches.length === 1 ? event.touches[0] : null
+    touchBegan.current = finger
+      ? { pos, x: finger.clientX, y: finger.clientY, alreadySelected: !editing && isOnly(anchor, pos) && isOnly(focus, pos) }
+      : null
+  }
+
+  const onCellTouchEnd = (pos: CellPos, event: React.TouchEvent) => {
+    const began = touchBegan.current
+    const finger = event.changedTouches[0]
+    touchBegan.current = null
+    if (!began?.alreadySelected || !finger || !isOnly(began.pos, pos)) return
+    if (Math.hypot(finger.clientX - began.x, finger.clientY - began.y) > TAP_SLOP_PX) return
+    if (event.cancelable) event.preventDefault()
+    onCellDoubleClick(pos)
+  }
+
   // Excel-style whole-column selection: clicking a data column's header spans
   // the selection from the first to the last row for that one column, reusing
   // the same anchor/focus range everything else already renders and copies
@@ -2362,6 +2386,8 @@ export function CellSelectionProvider<T extends RowData>({
     onCellMouseDown,
     onCellMouseEnter,
     onCellDoubleClick,
+    onCellTouchStart,
+    onCellTouchEnd,
     onColumnHeaderClick,
     onRowHeaderClick,
     onSelectAll,

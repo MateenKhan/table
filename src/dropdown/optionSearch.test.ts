@@ -41,6 +41,8 @@ describe('searchOptions', () => {
     expect(found('hmrmdf')).toEqual(['Engineered board — HMR MDF (moisture resistant)'])
     expect(found('egnrd brd')).toEqual(['Engineered board — MDF', 'Engineered board — HMR MDF (moisture resistant)'])
     expect(found('gurjen')).toEqual(['Plywood — Gurjan'])
+    expect(found('sq tb')).toEqual(['Square tube'])
+    expect(found('en brd')[0]).toBe('Engineered board — MDF')
     expect(found('pylwood gurjan')).toEqual(['Plywood — Gurjan'])
     const mixed = searchOptions('mirr', [{ value: 'Mrror edge' }, { value: 'Wall mirror' }]).map((o) => o.value)
     expect(mixed).toEqual(['Wall mirror', 'Mrror edge'])

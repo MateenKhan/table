@@ -14,6 +14,7 @@ const PIECES_WORST_GAP = 9
 const TYPO_SCORE = 30
 const RELATED_SCORE = 20
 const FUZZY_FROM_LETTERS = 3
+const PIECES_FROM_LETTERS = 2
 const TYPO_FROM_LETTERS = 4
 const SPAN_PER_LETTER = 3
 const SPAN_SLACK = 2
@@ -134,7 +135,7 @@ function typoMatch(term: string, folded: string, words: Word[]): TermMatch | nul
 
 function termMatch(term: string, folded: string, words: Word[], fuzzy: boolean): TermMatch | null {
   const strict = strictMatch(term, folded, words)
-  if (strict || !fuzzy || term.length < FUZZY_FROM_LETTERS) return strict
+  if (strict || !fuzzy || term.length < PIECES_FROM_LETTERS) return strict
   return piecesMatch(term, folded, words) ?? typoMatch(term, folded, words)
 }
 
@@ -155,12 +156,13 @@ export function matchOption(query: string, option: DropdownOption, fuzzy = true)
   const folded = fold(option.value)
   const words = wordsOf(folded)
   const related = option.related ? fold(option.related) : ''
+  const loose = fuzzy && terms.join('').length >= FUZZY_FROM_LETTERS
   const ranges: OptionRange[] = []
   let score = 0
   let strict = true
   let viaRelated = false
   for (const term of terms) {
-    const match = termMatch(term, folded, words, fuzzy)
+    const match = termMatch(term, folded, words, loose)
     if (match) {
       score += match.score
       strict = strict && match.score >= CONTAINS_SCORE
