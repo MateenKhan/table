@@ -468,7 +468,7 @@ mount on `<body>`); on `.jt-root` it scopes to the grid.
 
 | Variable | Styles |
 | --- | --- |
-| `--jt-accent`, `--jt-accent-contrast` | Brand / keyboard-focus ring |
+| `--jt-accent`, `--jt-accent-contrast` | Brand: selection outline, range fill, fill handle, the typing box, keyboard-focus ring |
 | `--jt-surface`, `--jt-text` | App root surface + text |
 | `--jt-tooltip-bg`, `--jt-tooltip-fg`, `--jt-tooltip-radius` | Tooltips |
 | `--jt-popup-bg`, `--jt-popup-fg`, `--jt-popup-border`, `--jt-popup-radius`, `--jt-overlay` | Popups / dialogs (incl. the size-limit popup) |
@@ -517,6 +517,12 @@ import '@jugaaadi/table/style.css'
 ### Cells & editing
 - **Excel-style editing** — click to select, type to edit, `Enter`/`Tab` to move,
   keyboard navigation, and a **fill handle** for drag-fill.
+- **One typing box, as in Google Sheets** — double-click a cell and the whole
+  cell is the text box. It grows sideways with the text, stops at the edge of the
+  table, then wraps and grows downwards.
+- **Line breaks in a cell** — `Ctrl+Enter` (or `Alt+Enter` / `Cmd+Enter`) starts
+  a new line while typing in a text cell; the saved cell shows its lines and the
+  row grows to fit them.
 - **Selection** — single cell, range, whole row, whole column, or the entire grid
   (Excel-style header/gutter clicks); the selection overlay never bleeds over the
   sticky header on scroll.
@@ -537,6 +543,8 @@ import '@jugaaadi/table/style.css'
   per-file **size limits**, an **upload-to-server** hook, and media-embedding
   **export**. See [Media, uploads & attachments](#media-uploads--attachments).
 - **Mixed-content columns** that accept **images / files / text** in one column.
+- **Dropdown cells** — a searchable list editor with fuzzy search and
+  add-a-new-entry. See [Dropdown cells](#dropdown-cells).
 
 ### Formatting
 - Per-cell **fill color** and **text color** (palette + custom hex).
@@ -579,6 +587,10 @@ import '@jugaaadi/table/style.css'
   and a **"⋯" overflow menu** collapses groups that don't fit.
 - **Light / dark theme aware**, reduced-motion-safe animation, and accessible
   labels throughout.
+- **Fast with many rows** — `virtualRows` draws only the rows on screen, and
+  selecting a cell or dragging a column or row border redraws only what changed.
+- **One-way touch scroll** — on a phone a finger drag moves the table up and
+  down or sideways, never both at once.
 
 ---
 

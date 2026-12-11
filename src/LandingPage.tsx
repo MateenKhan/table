@@ -12,6 +12,9 @@ import {
   GripVertical,
   Rows3,
   FileSpreadsheet,
+  ListFilter,
+  WrapText,
+  Zap,
   ChevronDown,
   ChevronUp,
   Github,
@@ -33,6 +36,9 @@ const FEATURES = [
   { icon: FileSpreadsheet, title: 'Blank Sheet Mode', desc: 'Start from an empty spreadsheet and build your own structure. Add columns with any type, enter data freely, and apply formulas — like a mini Excel inside your React app.' },
   { icon: Columns3, title: 'List Mode', desc: 'A read-only tabular display mode with horizontal wheel scrolling, column-specific formatting, and expandable detail rows. Ideal for dashboards and data presentation views.' },
   { icon: GripVertical, title: 'Row Drag & Drop', desc: 'Reorder rows by dragging handles. Supports multi-row selection for batch reordering. Visual drop indicators show the exact insertion point during the drag.' },
+  { icon: ListFilter, title: 'Dropdown Cells', desc: 'Give a column a searchable list editor. The list is the column\'s own values, a list you pass in, or both. Search finds partial and misspelled matches, and text that is not in the list can be added as a new entry.' },
+  { icon: WrapText, title: 'Sheets-style Cell Editor', desc: 'Double-click a cell and the whole cell becomes the text box. It grows sideways with the text, then wraps and grows downwards at the edge of the table. Ctrl+Enter starts a new line inside a cell, and the row grows to show every line.' },
+  { icon: Zap, title: 'Fast With Many Rows', desc: 'Turn on virtualRows and only the rows on screen are drawn, so a table with hundreds of rows opens, selects and edits as fast as a short one. Selecting a cell or dragging a column border redraws only what changed.' },
 ]
 
 const FAQS: { q: string; a: string }[] = [
@@ -40,7 +46,9 @@ const FAQS: { q: string; a: string }[] = [
   { q: 'Does it support formulas like Excel?', a: 'Yes. The built-in formula engine supports SUM, AVERAGE, COUNT, MIN, MAX, IF, CONCATENATE, and more. You can also reference cells across sheets using the @ syntax (e.g. @Sheet2!A1).' },
   { q: 'Can I merge cells?', a: 'Yes. Jugaaadi Table supports cell merging with both colspan and rowspan. Select multiple cells and use the merge button in the toolbar, or right-click for the context menu.' },
   { q: 'Does it work with Next.js?', a: 'Yes. Jugaaadi Table is a standard React component that works with Next.js, Remix, Vite, Create React App, and any other React framework. Import it and use it like any other component.' },
-  { q: 'How many rows can it handle?', a: 'Jugaaadi Table uses virtualization and pagination to handle large datasets efficiently. The demo loads 1,000 rows, but it can handle tens of thousands with pagination enabled.' },
+  { q: 'How many rows can it handle?', a: 'Set the virtualRows prop and only the rows on screen are drawn, so a long table opens, selects and edits as fast as a short one. Built-in pagination handles very large datasets: the demo loads 1,000 rows, and tens of thousands work with pagination enabled.' },
+  { q: 'Can a cell hold more than one line of text?', a: 'Yes. While typing in a text cell, press Ctrl+Enter (or Alt+Enter, or Cmd+Enter on a Mac) to start a new line. The saved cell shows every line and its row grows to fit. Enter on its own still saves the cell.' },
+  { q: 'Does it have dropdown or select cells?', a: 'Yes. Set a column\'s type to dropdown and it edits through a searchable list of the column\'s own values, your own list, or both. Search matches partial and misspelled text, and new entries can be added by typing them.' },
   { q: 'What column types are available?', a: 'Over 15 built-in types: text, number, date, select, multi-select, checkbox, rating, currency, percentage, email, URL, phone, image, file, color, and progress. Each type has custom rendering, editing, and validation.' },
   { q: 'Can I export data to CSV?', a: 'Yes. One-click CSV export with proper value escaping. You can also import CSV files to populate the table.' },
   { q: 'Is it built on TanStack Table?', a: 'Yes. Jugaaadi Table extends TanStack Table v8 with a rich editing layer — formulas, formatting, cell merging, and more — while keeping the full power of TanStack\'s sorting, filtering, grouping, and pagination.' },

@@ -1,0 +1,97 @@
+---
+id: editing
+title: Editing cells
+sidebar_position: 3
+---
+
+# Editing cells
+
+How typing in a cell works, how to put more than one line in a cell, dropdown
+cells, and keeping a long table fast.
+
+## The typing box
+
+Double-click a cell, press `Enter` or `F2` on the selected cell, or tap it a
+second time on a phone. The whole cell becomes the text box, as in Google
+Sheets, with the caret after the text.
+
+- While the text is longer than the cell, the box grows sideways over the
+  neighbouring cells: to the right, or to the left for right-aligned cells such
+  as numbers.
+- It stops at the edge of the table or at a frozen column, and from there it
+  wraps and grows downwards.
+- `Enter` saves and moves down, `Tab` saves and moves right, `Escape` cancels.
+- Typing on a selected cell without opening it first replaces its content.
+
+## Line breaks in a cell
+
+While typing in a text cell, these keys start a new line where the caret is:
+
+| Keys | What it does |
+| --- | --- |
+| `Ctrl+Enter` | Starts a new line |
+| `Alt+Enter` | Starts a new line |
+| `Cmd+Enter` | Starts a new line (Mac) |
+| `Enter` | Saves the cell |
+
+A saved cell with line breaks shows its lines one under the other, and its row
+grows to fit them. A pasted line break is kept. Copying the cell keeps the line
+breaks.
+
+Number, date and dropdown cells and formulas stay on one line. There the same
+keys save the cell, and a pasted line break becomes a space.
+
+## Dropdown cells
+
+A column with `meta: { type: 'dropdown' }` edits through a searchable list. The
+cell still stores plain text, so sorting, grouping, filters, copy and paste,
+fill and export work as they do for a text column.
+
+```tsx
+const columns = [
+  { accessorKey: 'unit', header: 'Unit', meta: { type: 'dropdown' } },
+  {
+    accessorKey: 'grade',
+    header: 'Grade',
+    meta: {
+      type: 'dropdown',
+      dropdown: { options: ['A', 'B', 'C'], optionsFromColumn: false, allowNew: false },
+    },
+  },
+]
+```
+
+Typing narrows the list. Entries that contain the typed words come first; from
+the third letter, pieces of words and one wrong letter also match. When nothing
+matches exactly, the last row offers the typed text as a new entry. Arrow keys
+move, `Enter` or `Tab` picks, `Escape` cancels.
+
+The settings live under `meta.dropdown`:
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `options` | none | A fixed list from the page, listed first. |
+| `optionsFromColumn` | `true` | Also list every distinct value already in the column. |
+| `allowNew` | `true` | Offer typed text that is not in the list as a new entry. |
+| `search` | `'fuzzy'` | `'fuzzy'`, `'contains'`, or your own scoring function. |
+| `searchColumns` | none | Other columns of the same rows to search too. |
+| `onOptionAdded` | none | Called when someone adds a new entry. |
+
+## Long tables
+
+Pass `virtualRows` and only the rows on screen are drawn, plus a few either
+side, so a table with hundreds of rows opens, selects and edits as fast as a
+short one.
+
+```tsx
+<SpreadsheetTable columns={columns} data={data} virtualRows />
+```
+
+Arrow keys, `Enter`, `Tab` and find scroll to rows that are not drawn yet, and a
+cell being edited stays alive when it is scrolled out of view. `virtualRows` is
+off by default and is not applied while the table has merged cells.
+
+## On a phone
+
+A finger drag moves the table up and down or sideways, never both at once. Pass
+`disableOneWayTouchScroll` to turn that off.

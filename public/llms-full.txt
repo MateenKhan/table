@@ -6,7 +6,7 @@
 
 @jugaaadi/table is a free, MIT-licensed React component that turns any React application into a full spreadsheet experience. It builds on TanStack Table v8 for core table logic and adds a rich editing layer with formulas, formatting, cell merging, and more.
 
-Version: 0.3.0
+Version: 0.5.0
 Author: Mateen Khan
 License: MIT
 Peer dependency: React 18+
@@ -41,6 +41,30 @@ Each column type has built-in rendering, editing, validation, and sorting.
 - Cross-sheet references using @ syntax: @Sheet2!A1
 - Auto-recalculation on cell changes
 
+## Cell Editing
+
+- Double-click, Enter, F2 or a second tap opens a cell; the whole cell is the text box (as in Google Sheets)
+- The box grows sideways while the text is longer than the cell, stops at the edge of the table or a frozen column, then wraps and grows downwards
+- Line breaks inside a text cell: Ctrl+Enter, Alt+Enter or Cmd+Enter starts a new line; Enter alone saves
+- A saved cell with line breaks shows its lines and its row grows to fit them
+- Number, date and dropdown cells and formulas stay on one line
+
+## Dropdown Cells
+
+- `meta: { type: 'dropdown' }` gives a column a searchable list editor
+- The list is the column's own distinct values, a list passed in `meta.dropdown.options`, or both
+- Search is contains-first with fuzzy matches below (pieces of words, one wrong letter)
+- Typed text that is not in the list is offered as a new entry (`allowNew`)
+- The cell stores plain text, so sort, group, filter, copy/paste, fill and export work as for a text column
+
+## Large Tables
+
+- `virtualRows` prop: draws only the rows on screen plus a few either side
+- Keyboard moves and find scroll to rows that are not drawn; a cell being edited stays alive when scrolled away
+- Selecting a cell or dragging a range redraws only the cells whose outline changed
+- Dragging a column or row border changes sizes only; the table is not redrawn
+- Built-in pagination for very large datasets
+
 ## Cell Merging
 
 - Merge cells across rows and columns (colspan + rowspan)
@@ -68,6 +92,8 @@ Each column type has built-in rendering, editing, validation, and sorting.
 - **Selection**: Single cell, range, row, column, and multi-selection
 - **Copy/Paste**: Clipboard support for cells and ranges
 - **List Mode**: Read-only tabular display with horizontal wheel scrolling, column formatting, expandable rows
+- **Touch**: One-way touch scroll on phones (a finger drag moves the table up and down or sideways, never both)
+- **Theming**: `--jt-accent` recolors the selection outline, range fill, fill handle and typing box
 
 ## Links
 

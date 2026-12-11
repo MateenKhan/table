@@ -25,6 +25,11 @@ npm install @jugaaadi/table
 - Row freezing and pagination
 - Blank-sheet mode for building spreadsheets from scratch
 - List mode for read-only tabular display with horizontal scrolling
+- Dropdown cells: a searchable list editor with fuzzy search and add-new-entry
+- Google Sheets-style cell editor: the whole cell is the text box and it grows with the text
+- Line breaks inside a cell with Ctrl+Enter, Alt+Enter or Cmd+Enter
+- Fast with many rows: the virtualRows prop draws only the rows on screen
+- One-way touch scroll on phones
 
 ## Links
 

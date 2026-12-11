@@ -81,8 +81,23 @@
             "operatingSystem": "Any",
             "url": "https://table.jugaaadi.com/",
             "image": "https://table.jugaaadi.com/og-image.png",
-            "softwareVersion": "0.3.0",
-            "dateModified": "2026-10-21",
+            "softwareVersion": "0.5.0",
+            "dateModified": "2026-12-11",
+            "featureList": [
+              "Editable cells with a Google Sheets-style typing box that grows with the text",
+              "Line breaks inside a cell with Ctrl+Enter, Alt+Enter or Cmd+Enter",
+              "Dropdown cells with a searchable list, fuzzy search and add-new-entry",
+              "Formula engine with cross-sheet references",
+              "Cell merging with colspan and rowspan",
+              "Rich cell formatting: colors, borders, fonts and alignment",
+              "Find and replace",
+              "CSV export and import",
+              "Undo and redo",
+              "Column pinning, sorting, grouping and resizing",
+              "Row freezing and pagination",
+              "Row virtualization for long tables (virtualRows)",
+              "One-way touch scroll on phones"
+            ],
             "license": "https://opensource.org/licenses/MIT",
             "installUrl": "https://www.npmjs.com/package/@jugaaadi/table",
             "offers": {
@@ -155,6 +170,12 @@
         <p>Search across all sheets in the workbook and navigate between matches. Replace individual occurrences or perform bulk replacements across the entire dataset.</p>
         <h3>CSV Export &amp; Import</h3>
         <p>One-click CSV export with proper value escaping for safe data interchange. Import CSV files directly to populate the table.</p>
+        <h3>Dropdown Cells</h3>
+        <p>Give a column a searchable list editor. The list is the column's own values, a list you pass in, or both. Search finds partial and misspelled matches, and text that is not in the list can be added as a new entry.</p>
+        <h3>Sheets-style Cell Editor and Line Breaks</h3>
+        <p>Double-click a cell and the whole cell becomes the text box. It grows sideways with the text, then wraps and grows downwards at the edge of the table. Ctrl+Enter, Alt+Enter or Cmd+Enter starts a new line inside a cell, and the row grows to show every line.</p>
+        <h3>Fast With Many Rows</h3>
+        <p>Turn on virtualRows and only the rows on screen are drawn, so a table with hundreds of rows opens, selects and edits as fast as a short one. Selecting a cell or dragging a column border redraws only what changed.</p>
         <h3>More Features</h3>
         <ul>
           <li>Undo/redo with unlimited history — every edit, format change, and merge is tracked and reversible</li>
@@ -173,7 +194,11 @@
         <h3>Does it work with Next.js?</h3>
         <p>Yes. Jugaaadi Table is a standard React component that works with Next.js, Remix, Vite, Create React App, and any other React framework.</p>
         <h3>How many rows can it handle?</h3>
-        <p>Jugaaadi Table uses virtualization and pagination to handle large datasets efficiently. The demo loads 1,000 rows, but it can handle tens of thousands with pagination enabled.</p>
+        <p>Set the virtualRows prop and only the rows on screen are drawn, so a long table opens, selects and edits as fast as a short one. Built-in pagination handles very large datasets: the demo loads 1,000 rows, and tens of thousands work with pagination enabled.</p>
+        <h3>Can a cell hold more than one line of text?</h3>
+        <p>Yes. While typing in a text cell, press Ctrl+Enter (or Alt+Enter, or Cmd+Enter on a Mac) to start a new line. The saved cell shows every line and its row grows to fit. Enter on its own still saves the cell.</p>
+        <h3>Does it have dropdown or select cells?</h3>
+        <p>Yes. Set a column's type to dropdown and it edits through a searchable list of the column's own values, your own list, or both. Search matches partial and misspelled text, and new entries can be added by typing them.</p>
         <h3>Is it built on TanStack Table?</h3>
         <p>Yes. Jugaaadi Table extends TanStack Table v8 with a rich editing layer — formulas, formatting, cell merging, and more — while keeping the full power of TanStack's sorting, filtering, grouping, and pagination.</p>
 
