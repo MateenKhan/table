@@ -9,7 +9,8 @@ import {
 } from '@tanstack/react-table'
 import React from 'react'
 import { createPortal } from 'react-dom'
-import { useCellSelection } from '../useCellSelection'
+import { CellDecoration, useCellSelection } from '../useCellSelection'
+import { useRowWindow } from '../useRowWindow'
 import type { CellPos } from '../useCellSelection'
 import { useThumbnailMetrics } from '../thumbnailSize'
 import useColumnDrag from '../useColumnDrag'
@@ -96,6 +97,10 @@ function hasDrawnBorder(borders?: Borders): boolean {
 // and hairline grid (zIndex 1) but BELOW the accent selection decoration
 // (zIndex 2/3) so a live selection never hides an applied border for good, and
 // `pointerEvents: none` keeps it clear of cell selection / editing.
+const CellContent = React.memo(function CellContent({ cell }: { cell: Cell<unknown, unknown> }) {
+  return <>{flexRender(cell.column.columnDef.cell, cell.getContext())}</>
+})
+
 function BorderOverlay({ borders }: { borders: Borders }) {
   return (
     <span
@@ -432,6 +437,7 @@ type Props<T extends RowData> = {
   readOnly?: boolean
   disableHorizontalWheel?: boolean
   disableOneWayTouchScroll?: boolean
+  virtualRows?: boolean
   mergedCells?: MergeMap
   onMergeCells?: (anchorRow: number, anchorCol: number, rowSpan: number, colSpan: number) => void
   onUnmergeCells?: (anchorRow: number, anchorCol: number, rowSpan: number, colSpan: number) => void
@@ -457,6 +463,7 @@ export function CustomTable<T extends RowData>({
   readOnly = false,
   disableHorizontalWheel = false,
   disableOneWayTouchScroll = false,
+  virtualRows = false,
   mergedCells = [],
   onMergeCells,
   onUnmergeCells,
@@ -963,6 +970,45 @@ export function CustomTable<T extends RowData>({
       : metrics.rowHeight
   }
 
+  const windowStartRef = React.useRef<HTMLTableRowElement>(null)
+  const [windowStart, setWindowStart] = React.useState(0)
+  const centerIndexById = React.useMemo(() => new Map(centerRows.map((row, index) => [row.id, index])), [centerRows])
+  const editingKey = selection?.editingKey ?? null
+  const editingRowId = editingKey === null ? null : editingKey.slice(0, editingKey.lastIndexOf('::'))
+  const lastEditingRowId = React.useRef<string | null>(null)
+  React.useLayoutEffect(() => {
+    lastEditingRowId.current = editingRowId
+  })
+  const rowWindow = useRowWindow({
+    enabled: virtualRows && mergedCells.length === 0,
+    keepIndexes: [editingRowId, lastEditingRowId.current].map((id) => (id === null ? -1 : (centerIndexById.get(id) ?? -1))),
+    count: centerRows.length,
+    scrollElement: () => scrollContainerRef.current,
+    estimate: (index) => (centerRows[index] ? rowHeightOf(centerRows[index]) : metrics.rowHeight),
+    startOffset: windowStart,
+  })
+  React.useLayoutEffect(() => {
+    const start = windowStartRef.current
+    const scroller = scrollContainerRef.current
+    if (!rowWindow.active || !start || !scroller) return
+    const offset = Math.round(start.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop)
+    setWindowStart((prev) => (Math.abs(prev - offset) < 1 ? prev : offset))
+  })
+  const revealRow = selection?.revealRow ?? null
+  const revealNonce = revealRow?.nonce
+  React.useLayoutEffect(() => {
+    if (!rowWindow.active || !revealRow) return
+    const target = rowModelRows[revealRow.row]
+    const index = target ? centerIndexById.get(target.id) : undefined
+    if (index !== undefined) rowWindow.reveal(index)
+  }, [revealNonce])
+  const foundRowId = findHl.currentRowId ?? null
+  React.useLayoutEffect(() => {
+    const index = foundRowId === null ? undefined : centerIndexById.get(foundRowId)
+    if (rowWindow.active && index !== undefined) rowWindow.reveal(index)
+  }, [findHl.current])
+  const windowSpan = table.getVisibleLeafColumns().length + 1 + (onAddColumn ? 1 : 0)
+
   // First frozen-top row sticks at the header block's bottom edge; each further
   // one stacks by the measured heights of the frozen rows above it.
   const topOffsets: number[] = []
@@ -1012,6 +1058,7 @@ export function CustomTable<T extends RowData>({
       separatorBottom?: boolean
       separatorTop?: boolean
     },
+    windowIndex?: number,
   ) => {
     // Screen index into getRowModel().rows — the coordinate space selection uses.
     const rowIndex = screenRowById.get(row.id) ?? 0
@@ -1047,6 +1094,8 @@ export function CustomTable<T extends RowData>({
         // Lets the row-height measurer + the row-drag layer find this row by
         // DATA index.
         data-data-index={dataRowIndex}
+        data-index={windowIndex}
+        ref={windowIndex === undefined ? undefined : rowWindow.measure}
         style={{
           height: rowHeight,
           // Subtly fade the row being dragged so the drop line reads as "where
@@ -1228,11 +1277,11 @@ export function CustomTable<T extends RowData>({
               <span className="jt-group-caret" aria-hidden="true">
                 {cell.row.getIsExpanded() ? '▾' : '▸'}
               </span>
-              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+              <CellContent cell={cell as Cell<unknown, unknown>} />
               <span className="jt-group-count">{cell.row.subRows.length}</span>
             </button>
           ) : cell.getIsAggregated() ? null : cell.getIsPlaceholder() ? null : (
-            flexRender(cell.column.columnDef.cell, cell.getContext())
+            <CellContent cell={cell as Cell<unknown, unknown>} />
           )
 
           // Base structural style, then — for a frozen row — lift the cell to
@@ -1347,7 +1396,7 @@ export function CustomTable<T extends RowData>({
                   }}
                 />
               ) : null}
-              {selection?.renderDecoration(pos)}
+              {selection ? <CellDecoration row={pos.row} col={pos.col} /> : null}
             </td>
           )
         })}
@@ -2173,7 +2222,24 @@ export function CustomTable<T extends RowData>({
             }),
           )}
           {/* Centre rows — the normal scrolling body (pinned rows excluded). */}
-          {centerRows.map((row) => renderBodyRow(row))}
+          {rowWindow.active ? (
+            <>
+              <tr aria-hidden="true" data-jt="rows-gap" ref={windowStartRef} style={{ height: rowWindow.leadingGap }}>
+                <td colSpan={windowSpan} style={{ height: rowWindow.leadingGap, padding: 0, border: 0 }} />
+              </tr>
+              {rowWindow.parts.map((part) =>
+                part.kind === 'row' ? (
+                  renderBodyRow(centerRows[part.index], undefined, part.index)
+                ) : (
+                  <tr key={part.key} aria-hidden="true" data-jt="rows-gap" style={{ height: part.height }}>
+                    <td colSpan={windowSpan} style={{ height: part.height, padding: 0, border: 0 }} />
+                  </tr>
+                ),
+              )}
+            </>
+          ) : (
+            centerRows.map((row) => renderBodyRow(row))
+          )}
           {/* Frozen-bottom rows — symmetric, sticky to the container floor. */}
           {bottomRows.map((row, i) =>
             renderBodyRow(row, {

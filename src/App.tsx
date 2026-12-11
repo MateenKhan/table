@@ -228,6 +228,7 @@ type AppProps = {
   readOnly?: boolean
   disableHorizontalWheel?: boolean
   disableOneWayTouchScroll?: boolean
+  virtualRows?: boolean
   hideControls?: boolean
   embedded?: boolean
 }
@@ -255,6 +256,7 @@ const BLANK_SHEET_ROWS = 20
  */
 const STANDALONE_PAGE_SIZE = 500
 
+const FIND_REVEAL_FRAMES = 6
 const VIEW_TOOLBAR_IDS = new Set(['settings', 'help', 'pagination', 'profiles'])
 
 function toolbarActions<A extends { id: string }>(readOnly: boolean, actions: A[]) {
@@ -339,6 +341,7 @@ export const App = ({
   readOnly = false,
   disableHorizontalWheel = false,
   disableOneWayTouchScroll = false,
+  virtualRows = false,
   hideControls = false,
   embedded = false,
 }: AppProps = {}) => {
@@ -1466,7 +1469,7 @@ export const App = ({
     }
     const matches = new Set(findMatches.map((m) => findKey(m.rowId, m.columnId)))
     const cur = findMatches[Math.min(findIndex, findMatches.length - 1)]
-    return { matches, current: cur ? findKey(cur.rowId, cur.columnId) : null }
+    return { matches, current: cur ? findKey(cur.rowId, cur.columnId) : null, currentRowId: cur?.rowId ?? null }
   }, [findBarOpen, findMatches, findIndex])
 
   // Step to a match → jump to its page and scroll the cell into view.
@@ -1478,12 +1481,13 @@ export const App = ({
     const size = state.pageSize || 1
     const page = Math.floor(m.pos / size)
     if (state.pageIndex !== page) table.setPageIndex(page)
-    requestAnimationFrame(() => {
-      const key = findKey(m.rowId, m.columnId).replace(/"/g, '\\"')
-      document
-        .querySelector(`[data-find-key="${key}"]`)
-        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    })
+    const key = findKey(m.rowId, m.columnId).replace(/"/g, '\\"')
+    const show = (framesLeft: number) => {
+      const found = document.querySelector(`[data-find-key="${key}"]`)
+      if (found) found.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      else if (framesLeft > 0) requestAnimationFrame(() => show(framesLeft - 1))
+    }
+    requestAnimationFrame(() => show(FIND_REVEAL_FRAMES))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [findIndex, findBarOpen, findMatches])
 
@@ -2536,6 +2540,7 @@ export const App = ({
                   onReorderRows={reorderRows}
                   disableHorizontalWheel={disableHorizontalWheel}
                   disableOneWayTouchScroll={disableOneWayTouchScroll}
+                  virtualRows={virtualRows}
                   mergedCells={mergedCells}
                   onMergeCells={mergeCells}
                   onUnmergeCells={unmergeCells}

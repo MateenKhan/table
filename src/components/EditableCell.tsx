@@ -3,7 +3,7 @@ import React from 'react'
 import { format as formatDate, parseISO, isValid } from 'date-fns'
 import { DayPicker } from 'react-day-picker'
 import 'react-day-picker/style.css'
-import { useCellSelection } from '../useCellSelection'
+import { useCellSelectionActions, useCellSelectionValue } from '../useCellSelection'
 import { TableMeta } from '../tableModels'
 import {
   alignmentFor,
@@ -22,7 +22,7 @@ import {
 import { useThumbnailMetrics } from '../thumbnailSize'
 import { DropdownList } from '../dropdown/DropdownList'
 import { columnOptions, useDropdownEditor } from '../dropdown/useDropdownEditor'
-import { resolveFormat } from '../formatting'
+import { resolveFormat, useFormatVersion } from '../formatting'
 import { extractReferences } from '../formula'
 import { formulaRefs } from '../formulaRefs'
 import { crossSheet } from '../crossSheet'
@@ -121,25 +121,27 @@ function mixedAcceptFor(kinds?: string[]): string | undefined {
 // The default cell renderer. Outside edit mode it shows the *computed* value
 // (formulas store their result in `data`); while editing it shows the raw
 // `=...` source so the formula can be changed.
-export function EditableCell<T extends RowData>({
+function EditableCellInner<T extends RowData>({
   getValue,
   row,
   column,
   table,
 }: CellContext<T, unknown>) {
-  const selection = useCellSelection()
+  const selection = useCellSelectionActions()
   const dataIndex = row.index
   const columnId = column.id
-  const isEditing = selection?.editingKey === `${row.id}::${columnId}`
-  const readOnlyColumn = selection?.isReadOnlyColumn(columnId) ?? false
-  const locked = selection?.isLockedColumn(columnId) ?? false
+  const cellKey = `${row.id}::${columnId}`
+  const isEditing = useCellSelectionValue((api) => api?.editingKey === cellKey)
+  const readOnlyColumn = useCellSelectionValue((api) => api?.isReadOnlyColumn(columnId) ?? false)
+  const locked = useCellSelectionValue((api) => api?.isLockedColumn(columnId) ?? false)
+  useFormatVersion()
   // The column's declared type drives formatting, alignment and what the
   // editor will accept.
   const typeOptions = column.columnDef.meta
   const numeric = isNumericType(typeOptions?.type)
 
   const value = getValue()
-  const formula = selection?.getFormula(dataIndex, columnId)
+  const formula = useCellSelectionValue((api) => api?.getFormula(dataIndex, columnId))
 
   // The cell's effective formatting (column < row < cell). CustomTable subscribes
   // to the store's version and re-renders, so reading it here is enough — the
@@ -897,5 +899,7 @@ export function EditableCell<T extends RowData>({
     </>
   )
 }
+
+export const EditableCell = React.memo(EditableCellInner) as typeof EditableCellInner
 
 export default EditableCell

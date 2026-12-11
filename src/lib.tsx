@@ -105,6 +105,7 @@ export type SpreadsheetTableProps = {
   classNames?: TableClassNames
   disableHorizontalWheel?: boolean
   disableOneWayTouchScroll?: boolean
+  virtualRows?: boolean
   hideControls?: boolean
 }
 
@@ -155,6 +156,7 @@ export function SpreadsheetTable({
   classNames,
   disableHorizontalWheel,
   disableOneWayTouchScroll,
+  virtualRows,
   hideControls,
 }: SpreadsheetTableProps) {
   // Bundle every attachment-related prop into the config the cells read. Kept
@@ -211,6 +213,7 @@ export function SpreadsheetTable({
               exportEmbedLimit={exportEmbedLimit}
               disableHorizontalWheel={disableHorizontalWheel}
               disableOneWayTouchScroll={disableOneWayTouchScroll}
+              virtualRows={virtualRows}
               hideControls={hideControls}
             />
           </ConfirmProvider>

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0 — 2026-12-11
+
+### Added
+- `virtualRows`: draws only the rows on screen (plus a few either side) instead of
+  every row, so a table with hundreds of rows opens, selects and edits as fast as
+  a short one. Off by default. Arrow keys, Enter, Tab and find scroll to rows that
+  are not drawn yet; a cell being edited stays alive when scrolled out of view.
+  Not applied while the table has merged cells. Column auto-fit measures the rows
+  on screen.
+- With `virtualRows`, moving the selection by keyboard scrolls the table to keep
+  the selected cell in view.
+
+### Fixed
+- Selecting a cell or dragging a range no longer redraws every cell in the table.
+  Only the cells whose outline changed are redrawn, and a column's own `cell`
+  renderer no longer runs again when the selection moves.
+
 ## 0.4.0 — 2026-12-11
 
 ### Added

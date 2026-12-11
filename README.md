@@ -241,6 +241,7 @@ with `meta: { readOnly: true }`.
 | `exportEmbedLimit` | `number` | Max **bytes per attachment inline-embedded** into an exported `.json`/`.html`. Larger ones export as references. **Undefined = embed everything.** |
 | `hideControls` | `boolean` | Hides the controls above the grid (search, cell tools, actions) so the host page can show and hide them with its own button. They stay mounted, so a search or a half-typed value is kept. Default `false`. |
 | `disableOneWayTouchScroll` | `boolean` | Turns off one-way touch scroll (a finger drag moves the grid up and down or sideways, never both). Default `false`. |
+| `virtualRows` | `boolean` | Draws only the rows on screen, plus a few either side, instead of every row. Use it for tables with hundreds of rows. Keyboard moves and find scroll to rows that are not drawn; a cell being edited stays alive when scrolled away. Off by default; not applied while cells are merged. |
 | `classNames` | `TableClassNames` | Per-part extra classes: `root`, `toolbar`, `tooltip`, `popup`, `toast`, `lightbox`. See [Theming](#theming--css-override). |
 
 `CellEventInfo` is `{ rowIndex, columnId, value }`; `ColumnInfo` is `{ id, header, type? }`;

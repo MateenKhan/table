@@ -13,6 +13,7 @@ export type FindHighlight = {
   matches: ReadonlySet<string>
   // The one match currently stepped to (Enter / F3 / ↓). Painted stronger.
   current: string | null
+  currentRowId?: string | null
 }
 
 const EMPTY: FindHighlight = { matches: new Set(), current: null }

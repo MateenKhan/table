@@ -77,6 +77,7 @@ export type CellEventInfo = {
 
 export type CellSelectionApi = {
   editingKey: string | null
+  revealRow: { row: number; nonce: number } | null
   // The anchor cell, in the same `${rowId}::${columnId}` form as `editingKey`.
   // Cells that own window-level interactions (paste-to-upload) use it to work
   // out whether the event is theirs.
@@ -184,6 +185,87 @@ export type CellSelectionApi = {
 const CellSelectionContext = React.createContext<CellSelectionApi | null>(null)
 
 export const useCellSelection = () => React.useContext(CellSelectionContext)
+
+type SelectionStore = {
+  subscribe: (listener: () => void) => () => void
+  read: () => CellSelectionApi
+}
+
+const CellSelectionStoreContext = React.createContext<SelectionStore | null>(null)
+const CellSelectionActionsContext = React.createContext<CellSelectionApi | null>(null)
+
+const neverChanges = () => () => {}
+
+export const useCellSelectionActions = () => React.useContext(CellSelectionActionsContext)
+
+export function useCellSelectionValue<S>(
+  select: (api: CellSelectionApi | null) => S,
+  isSame: (a: S, b: S) => boolean = Object.is,
+): S {
+  const store = React.useContext(CellSelectionStoreContext)
+  const selectRef = React.useRef(select)
+  selectRef.current = select
+  const isSameRef = React.useRef(isSame)
+  isSameRef.current = isSame
+  const last = React.useRef<{ value: S } | null>(null)
+  const snapshot = React.useCallback(() => {
+    const next = selectRef.current(store ? store.read() : null)
+    if (last.current && isSameRef.current(last.current.value, next)) return last.current.value
+    last.current = { value: next }
+    return next
+  }, [store])
+  return React.useSyncExternalStore(store ? store.subscribe : neverChanges, snapshot, snapshot)
+}
+
+function sameStyle(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+  const left = a as Record<string, unknown>
+  const right = b as Record<string, unknown>
+  const keys = Object.keys(left)
+  return keys.length === Object.keys(right).length && keys.every((key) => Object.is(left[key], right[key]))
+}
+
+function sameProps(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  const keys = Object.keys(a)
+  if (keys.length !== Object.keys(b).length) return false
+  return keys.every((key) => {
+    if (key === 'children') return sameNode(a[key], b[key])
+    if (key === 'style') return sameStyle(a[key], b[key])
+    return Object.is(a[key], b[key])
+  })
+}
+
+export function sameNode(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, index) => sameNode(item, b[index]))
+  }
+  if (React.isValidElement(a) && React.isValidElement(b)) {
+    return (
+      a.type === b.type &&
+      a.key === b.key &&
+      sameProps(a.props as Record<string, unknown>, b.props as Record<string, unknown>)
+    )
+  }
+  return false
+}
+
+export const CellDecoration = React.memo(function CellDecoration({ row, col }: CellPos) {
+  return useCellSelectionValue((api) => api?.renderDecoration({ row, col }) ?? null, sameNode)
+})
+
+function stableActions(latest: React.MutableRefObject<CellSelectionApi>): CellSelectionApi {
+  const actions = {} as Record<string, unknown>
+  for (const key of Object.keys(latest.current) as Array<keyof CellSelectionApi>) {
+    if (typeof latest.current[key] === 'function') {
+      actions[key] = (...args: unknown[]) => (latest.current[key] as (...input: unknown[]) => unknown)(...args)
+    } else {
+      Object.defineProperty(actions, key, { enumerable: true, get: () => latest.current[key] })
+    }
+  }
+  return actions as unknown as CellSelectionApi
+}
 
 // Selection is tier-1 identity, so it wears the brand accent (§2), not a
 // generic blue. accent-500 solid edge + accent-500/10 fill.
@@ -293,6 +375,8 @@ export function CellSelectionProvider<T extends RowData>({
   // `[...regions, rect]`. Excel-style: Shift extends the live region into a
   // contiguous range, Ctrl adds a separate one (cells, rows or columns).
   const [regions, setRegions] = React.useState<CellRect[]>([])
+  const [revealRow, setRevealRow] = React.useState<{ row: number; nonce: number } | null>(null)
+  const askReveal = (row: number) => setRevealRow((prev) => ({ row, nonce: (prev?.nonce ?? 0) + 1 }))
 
   // The formula reference cursor, while point mode is driving it. Screen
   // coordinates like everything else here (it has to be drawn on the grid), and
@@ -1604,6 +1688,7 @@ export function CellSelectionProvider<T extends RowData>({
     if (next && isSelectable(next)) {
       setAnchor(next)
       setFocus(next)
+      askReveal(next.row)
     }
   }
 
@@ -1624,6 +1709,7 @@ export function CellSelectionProvider<T extends RowData>({
   const beginEdit = (pos: CellPos, caret = false) => {
     editCaret.current = caret
     setEditing(pos)
+    askReveal(pos.row)
   }
 
   /* -------------------------------------------------------- keyboard nav */
@@ -1665,6 +1751,7 @@ export function CellSelectionProvider<T extends RowData>({
     // a multi-selection can be built entirely from the keyboard.
     setFocus(target)
     if (!extend) setAnchor(target)
+    askReveal(target.row)
   }
 
   const move = (rowDelta: number, colDelta: number, extend: boolean) => {
@@ -1684,6 +1771,7 @@ export function CellSelectionProvider<T extends RowData>({
 
     setFocus(next)
     if (!extend) setAnchor(next)
+    askReveal(next.row)
   }
 
   React.useEffect(() => {
@@ -2110,7 +2198,7 @@ export function CellSelectionProvider<T extends RowData>({
 
     return (
       <>
-        <div style={style} />
+        <div data-jt={previewed ? 'fill-preview' : 'selection'} style={style} />
         {ants}
         {showModeBadge ? (
           <div
@@ -2381,6 +2469,7 @@ export function CellSelectionProvider<T extends RowData>({
 
   const api: CellSelectionApi = {
     editingKey,
+    revealRow,
     activeKey,
     renderDecoration,
     onCellMouseDown,
@@ -2419,7 +2508,29 @@ export function CellSelectionProvider<T extends RowData>({
     registerPointerSink,
   }
 
+  const latestApi = React.useRef(api)
+  latestApi.current = api
+  const listeners = React.useRef(new Set<() => void>())
+  const store = React.useMemo<SelectionStore>(
+    () => ({
+      subscribe: (listener) => {
+        listeners.current.add(listener)
+        return () => {
+          listeners.current.delete(listener)
+        }
+      },
+      read: () => latestApi.current,
+    }),
+    [],
+  )
+  const actions = React.useMemo(() => stableActions(latestApi), [])
+  React.useLayoutEffect(() => {
+    for (const listener of [...listeners.current]) listener()
+  })
+
   return (
+    <CellSelectionStoreContext.Provider value={store}>
+    <CellSelectionActionsContext.Provider value={actions}>
     <CellSelectionContext.Provider value={api}>
       {/* The marching-ants keyframes. Carried by the provider rather than the
           library stylesheet so point mode works for a host that imports the
@@ -2429,6 +2540,8 @@ export function CellSelectionProvider<T extends RowData>({
       {children}
       {helpOpen ? <ShortcutsHelp onClose={() => setHelpOpen(false)} /> : null}
     </CellSelectionContext.Provider>
+    </CellSelectionActionsContext.Provider>
+    </CellSelectionStoreContext.Provider>
   )
 }
 
