@@ -31,6 +31,7 @@ export const FillHandle: React.FC<Props> = ({ onFillStart, onFillToBottom }) => 
         width: '8px',
         height: '8px',
         boxSizing: 'border-box',
+        backgroundColor: 'var(--jt-accent, #ff3b1d)',
         cursor: 'crosshair',
         zIndex: 4,
       }}

@@ -12,7 +12,26 @@
 - With `virtualRows`, moving the selection by keyboard scrolls the table to keep
   the selected cell in view.
 
+### Changed
+- Typing in a cell now happens in one box that covers the whole cell. The box
+  grows sideways while the text is longer than the cell (to the right, or to the
+  left for right-aligned cells), stops at the edge of the table frame or at a
+  frozen column, and from there wraps and grows downwards. List and date cells
+  stay on one line so their list or calendar stays under the cell. The text does
+  not move when the box opens. A pasted line break becomes a space.
+- The box is a `<textarea>` inside `[data-jt="editor"]`. Page code or tests that
+  looked for `td input` while a cell is being edited must look for `td textarea`.
+  A cell at rest is still a read-only `<input>`.
+- Opening a cell (double-click, Enter, F2 or a second tap) leaves the caret after
+  the text with nothing selected. Before, a cell that had been edited earlier
+  reopened with all its text selected. List cells still open with their text
+  selected.
+- The selection outline, range fill, fill handle, formula reference outline and
+  the editor box follow `--jt-accent`. Unset, they are the same colour as before.
+
 ### Fixed
+- A second ring was drawn inside a cell being edited: the keyboard focus ring
+  landed on the text box as well as the selection outline around the cell.
 - Dragging a column or row border no longer redraws the table on every move.
   The new size is written straight onto the cells of that column, or onto that
   row, while the pointer moves, and saved once on release. Frozen columns and

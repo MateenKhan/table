@@ -1453,8 +1453,8 @@ export function CustomTable<T extends RowData>({
                     inset: 0,
                     zIndex: 2,
                     pointerEvents: 'none',
-                    border: '2px dashed #ff3b1d',
-                    background: 'rgba(255, 59, 29, 0.06)',
+                    border: '2px dashed var(--jt-accent, #ff3b1d)',
+                    background: 'color-mix(in srgb, var(--jt-accent, #ff3b1d) 6%, transparent)',
                   }}
                 />
               ) : null}

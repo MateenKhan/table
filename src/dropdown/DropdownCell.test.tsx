@@ -25,7 +25,7 @@ const list = () => document.querySelector<HTMLElement>('[data-jt="dropdown-list"
 function open(rowIndex: number): HTMLInputElement {
   fireEvent.mouseDown(unitCell(rowIndex))
   fireEvent.doubleClick(unitCell(rowIndex))
-  return unitCell(rowIndex).querySelector('input') as HTMLInputElement
+  return unitCell(rowIndex).querySelector('input, textarea') as HTMLInputElement
 }
 
 const type = (input: HTMLInputElement, value: string) => fireEvent.change(input, { target: { value } })
@@ -188,7 +188,8 @@ describe('dropdown cell', () => {
     expect(parseFloat(list()?.style.maxHeight ?? '0')).toBeLessThanOrEqual(200)
     expect(document.querySelector('[data-jt="dropdown-option"]')?.className).toContain('my-option')
     fireEvent.keyDown(input, { key: 'Escape' })
-    expect(input.className).not.toContain('my-input')
+    expect(unitCell(0).querySelectorAll('input, textarea').length).toBe(1)
+    expect(unitCell(0).querySelector('input, textarea')!.className).not.toContain('my-input')
   })
 
   it('leaves a formula alone', () => {

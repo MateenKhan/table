@@ -269,8 +269,9 @@ function stableActions(latest: React.MutableRefObject<CellSelectionApi>): CellSe
 
 // Selection is tier-1 identity, so it wears the brand accent (§2), not a
 // generic blue. accent-500 solid edge + accent-500/10 fill.
-const ACTIVE_COLOR = '#ff3b1d'
-const RANGE_FILL = 'rgba(255, 59, 29, 0.10)'
+const ACTIVE_COLOR = 'var(--jt-accent, #ff3b1d)'
+const RANGE_FILL = `color-mix(in srgb, ${ACTIVE_COLOR} 10%, transparent)`
+const PREVIEW_FILL = `color-mix(in srgb, ${ACTIVE_COLOR} 6%, transparent)`
 
 // The formula reference cursor (point mode). Deliberately NOT the accent: a
 // pointed cell is almost always also a cell the draft already references, so
@@ -2150,7 +2151,7 @@ export function CellSelectionProvider<T extends RowData>({
           left: 0,
           zIndex: 2,
           pointerEvents: 'none',
-          background: 'rgba(255, 59, 29, 0.06)',
+          background: PREVIEW_FILL,
           borderTop: pos.row === fillPreview!.top ? '1px dashed #94a3b8' : '0',
           borderBottom:
             pos.row === fillPreview!.bottom ? '1px dashed #94a3b8' : '0',

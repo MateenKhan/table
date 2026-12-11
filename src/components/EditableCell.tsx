@@ -37,6 +37,7 @@ import {
   writeTarget,
 } from '../formulaPointing'
 import FileDropzone from './FileDropzone'
+import { CellEditorBox, type CellEditorElement } from './CellEditorBox'
 
 /**
  * Colours for the live formula overlay (see `formulaHighlight.ts` and the
@@ -66,6 +67,9 @@ const HIGHLIGHT_COLORS: Partial<Record<HighlightKind, string>> = {
 }
 
 // The arrow keys point mode takes over, and the row/column step each one means.
+const LINE_BREAKS = /\r?\n/g
+const EDITOR_BACKGROUND = '#ffffff'
+
 const ARROW_DELTA: Record<string, [number, number]> = {
   ArrowUp: [-1, 0],
   ArrowDown: [1, 0],
@@ -149,12 +153,17 @@ function EditableCellInner<T extends RowData>({
   const fmt = resolveFormat(columnId, dataIndex)
 
   const [draft, setDraft] = React.useState('')
-  const inputRef = React.useRef<HTMLInputElement>(null)
+  const inputRef = React.useRef<CellEditorElement | null>(null)
+  const editorFocused = React.useRef(false)
+  const attachDisplay = React.useCallback((node: HTMLInputElement | null) => {
+    inputRef.current = node
+  }, [])
   const draftRef = React.useRef('')
   draftRef.current = draft
   const wasEditing = React.useRef(false)
   const cancelled = React.useRef(false)
   const pendingSelect = React.useRef(false)
+  const pendingCaretEnd = React.useRef(false)
   const dropdownTouched = React.useRef(false)
   const openedWith = React.useRef('')
   // Formula point mode. `pointSession` is non-null exactly while a reference
@@ -218,9 +227,9 @@ function EditableCellInner<T extends RowData>({
       pendingCaret.current = null
       const typed = selection?.takeInitialInput() ?? null
       dropdownTouched.current = typed !== null
-      // F2 asks for the caret at the end (value preserved, not selected); Enter
-      // and double-click select all. Typing supplies its own char, so no select.
-      const caret = selection?.takeEditCaret() ?? false
+      // Every way of opening a cell leaves the caret after the text with nothing
+      // selected; only a list cell selects its text, so typing searches afresh.
+      selection?.takeEditCaret()
       // Date columns seed the editor with the formatted display (e.g.
       // '2026-07-25') rather than the raw stored ISO, so typing stays natural;
       // every other type keeps its exact stored text.
@@ -233,8 +242,10 @@ function EditableCellInner<T extends RowData>({
         const d = toEditableDate(value)
         setTimeStr(d ? formatDate(d, 'HH:mm') : '00:00')
       }
-      pendingSelect.current = typed === null && (!caret || dropdownType)
+      pendingSelect.current = typed === null && dropdownType
+      pendingCaretEnd.current = typed === null && !dropdownType
       inputRef.current?.focus()
+      editorFocused.current = document.activeElement === inputRef.current
       return
     }
 
@@ -243,8 +254,8 @@ function EditableCellInner<T extends RowData>({
       // Hand focus back to the grid's focus sink so its keyboard navigation
       // (which ignores events targeted at inputs) takes over again — blurring to
       // the bare document would leave nav with nowhere to run.
-      if (document.activeElement === inputRef.current) {
-        inputRef.current?.blur()
+      if (editorFocused.current) {
+        editorFocused.current = false
         selection?.focusGrid()
       }
       if (!cancelled.current) {
@@ -257,10 +268,15 @@ function EditableCellInner<T extends RowData>({
   // `draft` is only populated on the render after editing starts, so the
   // select-all has to wait for it to land.
   React.useLayoutEffect(() => {
-    if (!isEditing || !pendingSelect.current) return
-    if (dropdownType && draft !== openedWith.current) return
-    pendingSelect.current = false
-    inputRef.current?.select()
+    if (!isEditing || draft !== openedWith.current) return
+    if (pendingSelect.current) {
+      pendingSelect.current = false
+      inputRef.current?.select()
+    }
+    if (pendingCaretEnd.current) {
+      pendingCaretEnd.current = false
+      inputRef.current?.setSelectionRange(draft.length, draft.length)
+    }
   }, [isEditing, draft])
 
   // Put the caret back after point mode rewrote the draft. A layout effect (not
@@ -394,7 +410,7 @@ function EditableCellInner<T extends RowData>({
     selection?.stopEditing(move)
   }
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (event: React.KeyboardEvent<CellEditorElement>) => {
     const input = inputRef.current
     if (dropdownOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault()
@@ -525,15 +541,16 @@ function EditableCellInner<T extends RowData>({
    * behaves: Excel and Sheets let you type freely and decide what the value is
    * when you commit. `coerceValue` already does exactly that here.
    */
-  const onDraftChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const onDraftChange = (event: React.ChangeEvent<CellEditorElement>) => {
     dropdownTouched.current = true
-    setDraft(event.target.value)
+    setDraft(event.target.value.replace(LINE_BREAKS, ' '))
   }
 
   // Committing an edit while focus is still inside the cell's own date popover
   // must NOT close it (clicking the calendar / time control moves focus there);
   // only focus leaving the cell commits. Non-date cells keep the old behaviour.
-  const onInputBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+  const onInputBlur = (event: React.FocusEvent<CellEditorElement>) => {
+    editorFocused.current = false
     if (dateType && popoverRef.current?.contains(event.relatedTarget as Node)) {
       return
     }
@@ -563,18 +580,6 @@ function EditableCellInner<T extends RowData>({
   // Only ever mounted while this cell is being edited with a `=` draft. A
   // non-formula edit renders exactly the input it always did.
   const showOverlay = isEditing && draft.trimStart().startsWith('=')
-  const overlayRef = React.useRef<HTMLDivElement>(null)
-  const syncOverlayScroll = React.useCallback(() => {
-    const input = inputRef.current
-    const overlay = overlayRef.current
-    if (input && overlay) overlay.scrollLeft = input.scrollLeft
-  }, [])
-  // Runs after the draft renders, so the overlay is already showing the new
-  // text when its scroll offset is set — doing this in an ordinary effect would
-  // show one frame of misaligned colour on every character typed.
-  React.useLayoutEffect(() => {
-    if (showOverlay) syncOverlayScroll()
-  }, [showOverlay, draft, syncOverlayScroll])
 
   const textStyle: React.CSSProperties = {
     // Store colour/alignment/font win over the type default so a
@@ -586,125 +591,102 @@ function EditableCellInner<T extends RowData>({
     ...(fmt.fontFamily ? { fontFamily: fmt.fontFamily } : {}),
   }
 
-  const textInput = (
+  const displayInput = (
     <input
-      ref={inputRef}
-      value={isEditing ? draft : display}
-      readOnly={!isEditing}
-      tabIndex={isEditing ? 0 : -1}
-      title={formula && !isEditing ? formula : undefined}
-      inputMode={numeric ? 'decimal' : undefined}
-      role={dropdownOpen ? 'combobox' : undefined}
-      aria-expanded={dropdownOpen || undefined}
-      aria-autocomplete={dropdownOpen ? 'list' : undefined}
-      aria-controls={dropdownOpen ? dropdownListId : undefined}
-      aria-activedescendant={
-        dropdownOpen && dropdown.activeIndex >= 0 ? `${dropdownListId}-${dropdown.activeIndex}` : undefined
-      }
-      onChange={onDraftChange}
-      onKeyDown={onKeyDown}
-      // Clicking into the text moves the caret away from the reference the
-      // cursor owns, so the session cannot survive it.
-      onMouseDown={endPointing}
-      onBlur={onInputBlur}
-      onScroll={showOverlay ? syncOverlayScroll : undefined}
-      className={`w-full bg-transparent outline-none${
-        formula && !isEditing ? ' italic' : ''
-      }${dropdownOpen && dropdownSettings?.inputClassName ? ` ${dropdownSettings.inputClassName}` : ''}`}
+      ref={attachDisplay}
+      value={display}
+      readOnly
+      tabIndex={-1}
+      title={formula ? formula : undefined}
+      className={`w-full bg-transparent outline-none${formula ? ' italic' : ''}`}
       style={{
         ...textStyle,
-        // The overlay draws the glyphs; the input keeps the caret. `caretColor`
-        // has to be restated because `color: transparent` would take it too.
-        // `position`/`zIndex` are applied ONLY while the overlay is up, so a
-        // cell that is not editing a formula keeps the exact stacking it had
-        // before — the grid paints several absolute layers into this same <td>
-        // (border overlay, reference highlight, selection decoration) and their
-        // order is load bearing.
-        ...(showOverlay
-          ? {
-              color: 'transparent',
-              caretColor: fmt.fg || '#0f172a',
-              position: 'relative' as const,
-              zIndex: 1,
-            }
-          : null),
         // Let mouse events fall through to the <td> so click-drag selection and
-        // the fill handle keep working; the input is only interactive in edit
-        // mode.
-        pointerEvents: isEditing ? 'auto' : 'none',
+        // the fill handle keep working; typing happens in the editor box.
+        pointerEvents: 'none',
         cursor: readOnlyColumn ? 'default' : 'cell',
-        ...(dropdownOpen ? dropdownSettings?.inputStyle : null),
       }}
     />
   )
 
-  const formulaOverlay = showOverlay ? (
-    <div
-      ref={overlayRef}
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre"
-      style={{
-        ...textStyle,
-        // The positioned ancestor is the <td>, so `inset-0` covers its PADDING
-        // box while the input starts at the content box. `px-2` (0.5rem) is the
-        // <td>'s horizontal padding in `CustomTable`; restating it here is what
-        // puts the two texts on the same left edge. Vertical padding needs no
-        // match — it is symmetric, so centring over either box is the same
-        // line, which is also what the <td>'s `vertical-align: middle` does to
-        // the input.
-        boxSizing: 'border-box',
-        paddingLeft: '0.5rem',
-        paddingRight: '0.5rem',
-        display: 'flex',
-        alignItems: 'center',
-        zIndex: 0,
-      }}
-    >
-      <span className="whitespace-pre" style={{ minWidth: '100%' }}>
-        {highlightFormula(draft, {
-          resolveSheet: crossSheet.resolveName,
-          columnsOfSheet: (name) => crossSheet.columnIdsFor(name),
-        }).map((token, index) => (
-          <span
-            // Index keys are safe here: the list is rebuilt from scratch on
-            // every keystroke and nothing in it holds state.
-            key={index}
-            style={
-              HIGHLIGHT_COLORS[token.kind]
-                ? {
-                    color: HIGHLIGHT_COLORS[token.kind],
-                    fontWeight:
-                      token.kind === 'sheet' || token.kind === 'sheet-quote'
-                        ? 600
-                        : undefined,
-                    // The wavy underline is the second channel: colour alone
-                    // would not tell a red-green colourblind user that this
-                    // reference is the broken one.
-                    ...(token.kind === 'sheet-quote'
-                      ? {
-                          textDecoration: 'underline',
-                          textDecorationStyle: 'wavy' as const,
-                          textDecorationSkipInk: 'none' as const,
-                        }
-                      : null),
-                  }
-                : undefined
-            }
-          >
-            {token.text}
-          </span>
-        ))}
+  const formulaTokens = () =>
+    highlightFormula(draft, {
+      resolveSheet: crossSheet.resolveName,
+      columnsOfSheet: (name) => crossSheet.columnIdsFor(name),
+    }).map((token, index) => (
+      <span
+        // Index keys are safe here: the list is rebuilt from scratch on
+        // every keystroke and nothing in it holds state.
+        key={index}
+        style={
+          HIGHLIGHT_COLORS[token.kind]
+            ? {
+                color: HIGHLIGHT_COLORS[token.kind],
+                fontWeight:
+                  token.kind === 'sheet' || token.kind === 'sheet-quote'
+                    ? 600
+                    : undefined,
+                // The wavy underline is the second channel: colour alone
+                // would not tell a red-green colourblind user that this
+                // reference is the broken one.
+                ...(token.kind === 'sheet-quote'
+                  ? {
+                      textDecoration: 'underline',
+                      textDecorationStyle: 'wavy' as const,
+                      textDecorationSkipInk: 'none' as const,
+                    }
+                  : null),
+              }
+            : undefined
+        }
+      >
+        {token.text}
       </span>
-    </div>
-  ) : null
+    ))
+
+  const cellBody = (highlight: boolean) => {
+    if (!isEditing) return displayInput
+    const coloured = highlight && showOverlay
+    return (
+      <CellEditorBox
+        editorRef={inputRef}
+        value={draft}
+        textStyle={textStyle}
+        background={fmt.bg || EDITOR_BACKGROUND}
+        wrap={!dropdownType && !dateType}
+        overlay={coloured ? formulaTokens() : undefined}
+        className={dropdownOpen ? dropdownSettings?.inputClassName : undefined}
+        style={{
+          // The overlay draws the glyphs; the field keeps the caret. `caretColor`
+          // has to be restated because `color: transparent` would take it too.
+          ...(coloured ? { color: 'transparent', caretColor: fmt.fg || '#0f172a' } : null),
+          ...(dropdownOpen ? dropdownSettings?.inputStyle : null),
+        }}
+        field={{
+          inputMode: numeric ? 'decimal' : undefined,
+          role: dropdownOpen ? 'combobox' : undefined,
+          'aria-expanded': dropdownOpen || undefined,
+          'aria-autocomplete': dropdownOpen ? 'list' : undefined,
+          'aria-controls': dropdownOpen ? dropdownListId : undefined,
+          'aria-activedescendant':
+            dropdownOpen && dropdown.activeIndex >= 0 ? `${dropdownListId}-${dropdown.activeIndex}` : undefined,
+          onChange: onDraftChange,
+          onKeyDown,
+          // Clicking into the text moves the caret away from the reference the
+          // cursor owns, so the session cannot survive it.
+          onMouseDown: endPointing,
+          onBlur: onInputBlur,
+        }}
+      />
+    )
+  }
 
   /* ------------------------------------------------------------ date editor */
 
   if (dropdownType) {
     return (
       <>
-        {formulaOverlay}
-        {textInput}
+        {cellBody(true)}
         {dropdownOpen ? (
           <DropdownList
             anchor={inputRef.current?.closest('td') ?? inputRef.current}
@@ -746,8 +728,7 @@ function EditableCellInner<T extends RowData>({
 
     return (
       <>
-        {formulaOverlay}
-        {textInput}
+        {cellBody(true)}
         {isEditing ? (
           <div
             ref={popoverRef}
@@ -887,17 +868,12 @@ function EditableCellInner<T extends RowData>({
             colours would sit 8px off the text. Mixed / attachment columns are
             `#ERROR` for arithmetic anyway, so a formula typed here has nothing
             to highlight that would be worth showing. */}
-        {textInput}
+        {cellBody(false)}
       </FileDropzone>
     )
   }
 
-  return (
-    <>
-      {formulaOverlay}
-      {textInput}
-    </>
-  )
+  return cellBody(true)
 }
 
 export const EditableCell = React.memo(EditableCellInner) as typeof EditableCellInner

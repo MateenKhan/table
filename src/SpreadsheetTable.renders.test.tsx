@@ -42,7 +42,7 @@ const data: Row[] = Array.from({ length: ROWS }, (_, index) => ({
 }))
 
 const cell = (columnId: string, rowIndex: number) => document.querySelectorAll<HTMLElement>(`td[data-col-id="${columnId}"]`)[rowIndex]
-const editing = (target: HTMLElement) => !(target.querySelector('input') as HTMLInputElement).readOnly
+const editing = (target: HTMLElement) => !(target.querySelector('input, textarea') as HTMLInputElement).readOnly
 const decorated = () => [...document.querySelectorAll<HTMLElement>('td[data-col-id]')].filter((td) => td.querySelector('[data-jt="selection"]')).length
 
 function press(target: HTMLElement): void {
@@ -99,10 +99,10 @@ describe('SpreadsheetTable — what redraws when the selection moves', () => {
   it('a committed edit still shows in its cell', () => {
     render(<SpreadsheetTable columns={columns} data={data} />)
     fireEvent.doubleClick(cell('brand', 7))
-    const input = cell('brand', 7).querySelector('input') as HTMLInputElement
+    const input = cell('brand', 7).querySelector('input, textarea') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'Hettich' } })
     fireEvent.keyDown(input, { key: 'Enter' })
-    expect((cell('brand', 7).querySelector('input') as HTMLInputElement).value).toBe('Hettich')
+    expect((cell('brand', 7).querySelector('input, textarea') as HTMLInputElement).value).toBe('Hettich')
     expect(editing(cell('brand', 7))).toBe(false)
   })
 })

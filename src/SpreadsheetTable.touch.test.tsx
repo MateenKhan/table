@@ -14,7 +14,7 @@ const data = [
 ]
 
 const cell = (columnId: string, rowIndex: number) => document.querySelectorAll<HTMLElement>(`td[data-col-id="${columnId}"]`)[rowIndex]
-const editing = (target: HTMLElement) => !(target.querySelector('input') as HTMLInputElement).readOnly
+const editing = (target: HTMLElement) => !(target.querySelector('input, textarea') as HTMLInputElement).readOnly
 const at = (clientX: number, clientY: number) => [{ clientX, clientY, identifier: 1 }]
 
 function tap(target: HTMLElement, from = at(50, 50), to = from): void {

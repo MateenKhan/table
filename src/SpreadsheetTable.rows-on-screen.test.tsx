@@ -130,17 +130,17 @@ describe('SpreadsheetTable — only the rows on screen are drawn', () => {
   it('keeps what is being typed when its row is scrolled off screen', async () => {
     render(<SpreadsheetTable columns={columns} data={data} virtualRows />)
     fireEvent.doubleClick(cellOf('unit', 'Item 4')!)
-    const input = cellOf('unit', 'Item 4')!.querySelector('input') as HTMLInputElement
+    const input = cellOf('unit', 'Item 4')!.querySelector('input, textarea') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'running ft' } })
     await scrollTo(200 * rowPx())
     expect(drawnNames()).toContain('Item 200')
     expect(bodyRows().length).toBeLessThan(MOST_DRAWN)
-    const kept = cellOf('unit', 'Item 4')!.querySelector('input') as HTMLInputElement
+    const kept = cellOf('unit', 'Item 4')!.querySelector('input, textarea') as HTMLInputElement
     expect(kept).toBe(input)
     expect(kept.value).toBe('running ft')
     expect(gapHeights().reduce((sum, height) => sum + height, 0) + bodyRows().length * rowPx()).toBe(ROWS * rowPx())
     fireEvent.keyDown(kept, { key: 'Enter' })
     await scrollTo(0)
-    expect((cellOf('unit', 'Item 4')!.querySelector('input') as HTMLInputElement).value).toBe('running ft')
+    expect((cellOf('unit', 'Item 4')!.querySelector('input, textarea') as HTMLInputElement).value).toBe('running ft')
   })
 })
