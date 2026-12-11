@@ -19,6 +19,7 @@ import type { ColumnFormats, FormatOptions } from './format'
 import { withFormattedCells } from './formattedCell'
 import { useListView } from './listView'
 import { useHorizontalWheel } from './useHorizontalWheel'
+import { useOneWayTouchScroll } from './useOneWayTouchScroll'
 import { readView, useStoredView } from './viewStorage'
 import { DEFAULT_LABELS } from './labels'
 import { LabelsContext } from './labelsContext'
@@ -89,6 +90,7 @@ export function ListTable<TData>({
   className,
   caption,
   disableHorizontalWheel = false,
+  disableOneWayTouchScroll = false,
 }: ListTableProps<TData>) {
   const labels = React.useMemo(
     () => ({
@@ -127,6 +129,7 @@ export function ListTable<TData>({
   const metaRef = React.useRef<{ listView?: ReturnType<typeof useListView<TData>> }>({})
   const scrollRef = React.useRef<HTMLDivElement>(null)
   useHorizontalWheel(scrollRef, disableHorizontalWheel)
+  useOneWayTouchScroll(scrollRef, disableOneWayTouchScroll)
   const [expanded, setExpanded] = useControllable(expandedProp, onExpandedChange, NO_EXPANDED)
   const [showFilters, setShowFilters] = React.useState(() => !!columnFiltersProp?.length)
 

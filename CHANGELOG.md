@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1 — 2026-12-11
+
+### Added
+- One-way touch scroll on `SpreadsheetTable` and `ListTable`: a finger drag moves
+  the table up and down or sideways, never both at once. Up and down stays the
+  browser's own scrolling; a drag that starts sideways is moved under the finger
+  and glides on after it lifts. Parts that handle their own touch (column
+  drag, resize grips) are left alone. On by default;
+  `disableOneWayTouchScroll` turns it off. `useOneWayTouchScroll` is exported.
+
 ## 0.3.0 — 2026-10-18
 
 ### Added

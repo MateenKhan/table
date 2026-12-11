@@ -104,6 +104,7 @@ export type SpreadsheetTableProps = {
   // recolor with `--jt-*` CSS variables or target `[data-jt="…"]` in plain CSS.
   classNames?: TableClassNames
   disableHorizontalWheel?: boolean
+  disableOneWayTouchScroll?: boolean
 }
 
 /**
@@ -152,6 +153,7 @@ export function SpreadsheetTable({
   exportEmbedLimit,
   classNames,
   disableHorizontalWheel,
+  disableOneWayTouchScroll,
 }: SpreadsheetTableProps) {
   // Bundle every attachment-related prop into the config the cells read. Kept
   // stable across renders so the provider does not thrash.
@@ -206,6 +208,7 @@ export function SpreadsheetTable({
               attachmentConfig={attachmentConfig}
               exportEmbedLimit={exportEmbedLimit}
               disableHorizontalWheel={disableHorizontalWheel}
+              disableOneWayTouchScroll={disableOneWayTouchScroll}
             />
           </ConfirmProvider>
         </ToastProvider>

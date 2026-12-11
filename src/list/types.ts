@@ -81,6 +81,7 @@ export type ListTableProps<TData> = {
   className?: string
   caption?: string
   disableHorizontalWheel?: boolean
+  disableOneWayTouchScroll?: boolean
 }
 
 declare module '@tanstack/react-table' {

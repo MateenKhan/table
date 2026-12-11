@@ -32,6 +32,7 @@ import CellContextStrip from './CellContextPopup'
 import type { ContextActionProps } from './CellContextPopup'
 import CellContextMenu from './CellContextMenu'
 import { useHorizontalWheel } from '../list/useHorizontalWheel'
+import { useOneWayTouchScroll } from '../list/useOneWayTouchScroll'
 import { Lock, Rows3, Columns3, Plus, ArrowUpToLine, ArrowDownToLine } from 'lucide-react'
 import type { MergeMap } from '../cellMerge'
 import { findMerge, isMergeConsumed, hasUnmergeableRegion } from '../cellMerge'
@@ -430,6 +431,7 @@ type Props<T extends RowData> = {
   onReorderRows?: (fromDataIndex: number, toDataIndex: number) => void
   readOnly?: boolean
   disableHorizontalWheel?: boolean
+  disableOneWayTouchScroll?: boolean
   mergedCells?: MergeMap
   onMergeCells?: (anchorRow: number, anchorCol: number, rowSpan: number, colSpan: number) => void
   onUnmergeCells?: (anchorRow: number, anchorCol: number, rowSpan: number, colSpan: number) => void
@@ -454,6 +456,7 @@ export function CustomTable<T extends RowData>({
   onReorderRows,
   readOnly = false,
   disableHorizontalWheel = false,
+  disableOneWayTouchScroll = false,
   mergedCells = [],
   onMergeCells,
   onUnmergeCells,
@@ -680,6 +683,7 @@ export function CustomTable<T extends RowData>({
   // lets the selection layer focus it on a cell/header/gutter click.
   const scrollContainerRef = React.useRef<HTMLDivElement>(null)
   useHorizontalWheel(scrollContainerRef, disableHorizontalWheel)
+  useOneWayTouchScroll(scrollContainerRef, disableOneWayTouchScroll)
   const register = selection?.registerScrollContainer
   React.useEffect(() => {
     if (!register) return

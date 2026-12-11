@@ -16,3 +16,22 @@ export function wheel(el: Element, init: WheelEventInit) {
   el.dispatchEvent(event)
   return event
 }
+
+export function fakeScrollTop(el: HTMLElement, start = 0) {
+  let top = start
+  Object.defineProperty(el, 'scrollTop', {
+    configurable: true,
+    get: () => top,
+    set: (value: number) => {
+      top = value
+    },
+  })
+}
+
+export function touch(el: Element, type: string, x: number, y: number, init: { cancelable?: boolean; at?: number } = {}) {
+  const event = new Event(type, { bubbles: true, cancelable: init.cancelable ?? true })
+  Object.defineProperty(event, 'touches', { value: type === 'touchend' ? [] : [{ clientX: x, clientY: y }] })
+  if (init.at !== undefined) Object.defineProperty(event, 'timeStamp', { value: init.at })
+  el.dispatchEvent(event)
+  return event
+}

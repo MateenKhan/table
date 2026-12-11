@@ -227,6 +227,7 @@ type AppProps = {
   exportEmbedLimit?: number
   readOnly?: boolean
   disableHorizontalWheel?: boolean
+  disableOneWayTouchScroll?: boolean
   embedded?: boolean
 }
 
@@ -336,6 +337,7 @@ export const App = ({
   exportEmbedLimit,
   readOnly = false,
   disableHorizontalWheel = false,
+  disableOneWayTouchScroll = false,
   embedded = false,
 }: AppProps = {}) => {
   // Consumer theming hook for the whole-app root surface.
@@ -2529,6 +2531,7 @@ export const App = ({
                   onMergeColumns={mergeColumns}
                   onReorderRows={reorderRows}
                   disableHorizontalWheel={disableHorizontalWheel}
+                  disableOneWayTouchScroll={disableOneWayTouchScroll}
                   mergedCells={mergedCells}
                   onMergeCells={mergeCells}
                   onUnmergeCells={unmergeCells}
