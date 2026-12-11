@@ -30,6 +30,7 @@ npm install @jugaaadi/table
 - Line breaks inside a cell with Ctrl+Enter, Alt+Enter or Cmd+Enter
 - Fast with many rows: the virtualRows prop draws only the rows on screen
 - One-way touch scroll on phones
+- Column menu on a selected column: change the column type, insert, delete, hide, pin, sort, group
 
 ## Links
 

@@ -2,6 +2,7 @@ import React from 'react'
 import { CELL_LINE_HEIGHT, LINE_BREAK, anchorFor, planEditorBox, planEditorPadding } from '../editorBox'
 
 const EDITOR_BORDER_PX = 2
+const EDITOR_PAD_TOP_LEAST_PX = 4
 const EDITOR_PAD_BOTTOM_PX = 2
 const EDITOR_CARET_ROOM_PX = 2
 const EDITOR_LAYER = 6
@@ -67,7 +68,12 @@ function fitEditor(box: HTMLElement, field: HTMLTextAreaElement, overlay: HTMLEl
     else if (other.style.right) clearRight = Math.min(clearRight, pinned.left)
   }
   const cellStyle = getComputedStyle(cell)
-  const padding = planEditorPadding(cellHeight - 2 * EDITOR_BORDER_PX, restLines * pixels(getComputedStyle(field).lineHeight), EDITOR_PAD_BOTTOM_PX)
+  const padding = planEditorPadding(
+    cellHeight - 2 * EDITOR_BORDER_PX,
+    restLines * pixels(getComputedStyle(field).lineHeight),
+    Math.max(pixels(cellStyle.paddingTop), EDITOR_PAD_TOP_LEAST_PX) - EDITOR_BORDER_PX,
+    EDITOR_PAD_BOTTOM_PX,
+  )
   const layers = overlay ? [field, overlay] : [field]
   const flow = (whiteSpace: string) => layers.forEach((layer) => { layer.style.whiteSpace = whiteSpace })
 

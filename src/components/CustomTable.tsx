@@ -36,7 +36,7 @@ import type { ContextActionProps } from './CellContextPopup'
 import CellContextMenu from './CellContextMenu'
 import { useHorizontalWheel } from '../list/useHorizontalWheel'
 import { useOneWayTouchScroll } from '../list/useOneWayTouchScroll'
-import { Lock, Rows3, Columns3, Plus, ArrowUpToLine, ArrowDownToLine } from 'lucide-react'
+import { Lock, Rows3, Columns3, Plus, ArrowUpToLine, ArrowDownToLine, ChevronDown } from 'lucide-react'
 import type { MergeMap } from '../cellMerge'
 import { findMerge, isMergeConsumed, hasUnmergeableRegion } from '../cellMerge'
 
@@ -315,6 +315,9 @@ const ROW_NUMBER_WIDTH = 48
  * nothing; `positionalIndex` counts data columns only and survives as a
  * belt-and-braces fallback for a column that somehow reaches here unregistered.
  */
+const COLUMN_MENU_INSET_PX = 4
+const COLUMN_MENU_ICON_PX = 12
+
 export function letterForColumn(
   columnId: string,
   positionalIndex: number,
@@ -1001,6 +1004,8 @@ export function CustomTable<T extends RowData>({
   // keeps a drag here resizing rather than scrolling.
   const colGripClass =
     'absolute right-0 top-0 z-10 h-full w-4 sm:w-1.5 select-none touch-none cursor-col-resize sm:hover:bg-slate-300'
+  const columnMenuButtonClass =
+    'absolute right-4 sm:right-1.5 top-0 z-10 flex h-full w-5 items-center justify-end pr-0.5 cursor-pointer opacity-70 sm:hover:opacity-100'
   const rowGripClass =
     'absolute bottom-0 left-0 z-10 h-3 sm:h-1 w-full select-none touch-none cursor-row-resize sm:hover:bg-slate-300'
 
@@ -1912,6 +1917,27 @@ export function CustomTable<T extends RowData>({
                   }
                 >
                   {columnLetterList[index]}
+                  {colSelected && scope?.kind === 'columns' ? (
+                    <button
+                      type="button"
+                      data-jt="column-menu"
+                      data-context-menu-toggle=""
+                      aria-label="Column options"
+                      aria-haspopup="menu"
+                      aria-expanded={menuAt !== null}
+                      title="Column options"
+                      className={columnMenuButtonClass}
+                      onMouseDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        const letterCell = event.currentTarget.parentElement ?? event.currentTarget
+                        const rect = letterCell.getBoundingClientRect()
+                        setMenuAt((at) => (at ? null : { x: rect.left + COLUMN_MENU_INSET_PX, y: rect.bottom }))
+                      }}
+                    >
+                      <ChevronDown size={COLUMN_MENU_ICON_PX} aria-hidden="true" />
+                    </button>
+                  ) : null}
                   {/* Resize the column from the coordinate row too. Reuses the
                       leaf header's TanStack resize handler so it behaves exactly
                       like the header grip; double-click auto-fits (batched over a

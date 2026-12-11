@@ -23,9 +23,10 @@ export function lineCount(text: string): number {
   return text.split(LINE_BREAK).length
 }
 
-export function planEditorPadding(innerHeight: number, textHeight: number, bottomMost: number): EditorPadding {
-  const top = Math.max(0, (innerHeight - textHeight) / 2)
-  return { top, bottom: Math.min(bottomMost, top) }
+export function planEditorPadding(innerHeight: number, textHeight: number, topMost: number, bottomMost: number): EditorPadding {
+  const spare = Math.max(0, innerHeight - textHeight)
+  const top = Math.min(topMost, spare / 2)
+  return { top, bottom: Math.min(bottomMost, spare - top) }
 }
 
 export function anchorFor(textAlign: string | undefined): EditorAnchor {

@@ -13,6 +13,9 @@ const FRAME_WIDTH_PX = 600
 const GUTTER_WIDTH_PX = 40
 const CHAR_PX = 8
 const LINE_PX = 20
+const BORDER_PX = 2
+const TEXT_TOP_PX = 2
+const TEXT_BOTTOM_PX = 2
 const ROOM_RIGHT_PX = FRAME_WIDTH_PX - CELL_LEFT_PX - CELL_WIDTH_PX
 const WIDEST_PX = CELL_WIDTH_PX + ROOM_RIGHT_PX
 
@@ -123,6 +126,16 @@ describe('SpreadsheetTable — the box a cell is typed in', () => {
     expect(field.style.height).toBe('100%')
   })
 
+  it('puts the caret at the top of the cell, not in the middle of it', () => {
+    render(<SpreadsheetTable columns={columns} data={data} />)
+    const { box, field } = open('name', 2)
+    expect(pixels(field.style.paddingTop)).toBe(TEXT_TOP_PX)
+    expect(pixels(field.style.paddingTop)).toBeLessThan((CELL_HEIGHT_PX - 2 * BORDER_PX - LINE_PX) / 2)
+    expect(pixels(box.style.height)).toBe(CELL_HEIGHT_PX)
+    const number = open('rate', 2)
+    expect(pixels(number.field.style.paddingTop)).toBe(TEXT_TOP_PX)
+  })
+
   it('opens with the caret after the text and nothing selected, also the second time', () => {
     render(<SpreadsheetTable columns={columns} data={data} />)
     const first = open('name', 1)
@@ -223,7 +236,7 @@ describe('SpreadsheetTable — the box a cell is typed in', () => {
     expect(document.activeElement).toBe(field)
     expect(field.value).toBe('Item\n 1')
     expect(caretOf(field)).toEqual([5, 5])
-    expect(pixels(box.style.height)).toBeGreaterThanOrEqual(CELL_HEIGHT_PX + LINE_PX / 2)
+    expect(pixels(box.style.height)).toBe(2 * LINE_PX + TEXT_TOP_PX + TEXT_BOTTOM_PX + 2 * BORDER_PX)
     expect(pixels(box.style.width)).toBe(CELL_WIDTH_PX)
     const twoLines = pixels(box.style.height)
     fireEvent.keyDown(field, { key: 'Enter', altKey: true })
@@ -241,7 +254,7 @@ describe('SpreadsheetTable — the box a cell is typed in', () => {
     expect(linesShown('name', 1)).toBeNull()
     const first = open('name', 1)
     const oneLinePadding = pixels(first.field.style.paddingTop)
-    expect(oneLinePadding).toBe((CELL_HEIGHT_PX - 4 - LINE_PX) / 2)
+    expect(oneLinePadding).toBe(TEXT_TOP_PX)
     type(first.field, 'Soft')
     first.field.setSelectionRange(4, 4)
     fireEvent.keyDown(first.field, { key: 'Enter', ctrlKey: true })
@@ -329,15 +342,22 @@ describe('planEditorBox', () => {
     expect(planEditorBox({ cellWidth: 100, roomLeft: -20, roomRight: -60, contentWidth: 500, anchor: 'left' })).toEqual({ width: 100, offsetX: 0, wraps: true })
   })
 
-  it('centres one line in the cell and always leaves room for it', () => {
-    expect(planEditorPadding(36, 20, 2)).toEqual({ top: 8, bottom: 2 })
-    expect(planEditorPadding(76, 3 * 20, 2)).toEqual({ top: 8, bottom: 2 })
-    expect(planEditorPadding(36, 3 * 20, 2)).toEqual({ top: 0, bottom: 0 })
+  it('starts the text at the top of a cell taller than it, and in the middle of a cell with no room to spare', () => {
+    expect(planEditorPadding(52, 20, 2, 2)).toEqual({ top: 2, bottom: 2 })
+    expect(planEditorPadding(52, 20, 6, 2)).toEqual({ top: 6, bottom: 2 })
+    expect(planEditorPadding(22, 20, 6, 2)).toEqual({ top: 1, bottom: 1 })
+    expect(planEditorPadding(76, 3 * 20, 2, 2)).toEqual({ top: 2, bottom: 2 })
+    expect(planEditorPadding(36, 3 * 20, 2, 2)).toEqual({ top: 0, bottom: 0 })
     for (let innerHeight = 10; innerHeight <= 120; innerHeight += 1) {
       for (const lineHeight of [12, 17.5, 20, 28]) {
-        const padding = planEditorPadding(innerHeight, lineHeight, 2)
-        expect(padding.top).toBeGreaterThanOrEqual(0)
-        expect(padding.top + lineHeight + padding.bottom).toBeLessThanOrEqual(Math.max(innerHeight, lineHeight))
+        for (const topMost of [0, 2, 6, 14]) {
+          const padding = planEditorPadding(innerHeight, lineHeight, topMost, 2)
+          expect(padding.top).toBeGreaterThanOrEqual(0)
+          expect(padding.top).toBeLessThanOrEqual(topMost)
+          expect(padding.bottom).toBeGreaterThanOrEqual(0)
+          expect(padding.top + lineHeight + padding.bottom).toBeLessThanOrEqual(Math.max(innerHeight, lineHeight))
+          if (innerHeight - lineHeight >= 2 * topMost) expect(padding.top).toBe(topMost)
+        }
       }
     }
   })

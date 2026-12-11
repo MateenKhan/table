@@ -233,6 +233,12 @@
   outline-color: var(--jt-accent);
 }
 
+@media (pointer: coarse) {
+  [data-jt='column-menu'] {
+    width: 2.75rem;
+  }
+}
+
 /* Root surface. `.jt-root` is the stable hook wrapping the whole grid. */
 .jt-root {
   background: var(--jt-surface);

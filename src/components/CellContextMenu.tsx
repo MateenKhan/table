@@ -2,6 +2,7 @@ import React from 'react'
 import { createPortal } from 'react-dom'
 import type { RowData } from '@tanstack/react-table'
 import {
+  MenuSurface,
   groupActionRuns,
   useContextActions,
   type ActionTone,
@@ -266,6 +267,7 @@ export function CellContextMenu<T extends RowData>(props: Props<T>) {
       const el =
         target instanceof Element ? target : (target as ChildNode).parentElement
       if (el?.closest('[data-popover-portal]')) return
+      if (el?.closest('[data-context-menu-toggle]')) return
       onClose()
     }
     // A context menu is anchored to a point in the document, so any scroll or
@@ -353,9 +355,11 @@ export function CellContextMenu<T extends RowData>(props: Props<T>) {
           {label}
         </span>
         <span className="flex flex-none items-center gap-1">
-          {members.map((action) => (
-            <React.Fragment key={action.id}>{action.render?.()}</React.Fragment>
-          ))}
+          <MenuSurface.Provider value>
+            {members.map((action) => (
+              <React.Fragment key={action.id}>{action.render?.()}</React.Fragment>
+            ))}
+          </MenuSurface.Provider>
         </span>
       </div>
     </MenuRow>
@@ -402,7 +406,7 @@ export function CellContextMenu<T extends RowData>(props: Props<T>) {
       // grid's scroll container are `overflow` boxes, so an absolutely
       // positioned menu rendered in place would be clipped by whichever one
       // owns the cell that was right-clicked.
-      className="fixed z-[120] flex min-w-[13rem] max-w-[18rem] flex-col overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
+      className="fixed z-[99] flex min-w-[13rem] max-w-[18rem] flex-col overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
       style={{
         left: pos?.left ?? 0,
         top: pos?.top ?? 0,

@@ -145,6 +145,19 @@ const VIEW_ACTION_IDS = new Set([
   'row-pin',
 ])
 
+export const MenuSurface = React.createContext(false)
+
+function StripCaption({ children }: { children: React.ReactNode }) {
+  const inMenu = React.useContext(MenuSurface)
+  if (inMenu) return null
+  return <span className="text-2xs font-semibold uppercase tracking-wide text-slate-400">{children}</span>
+}
+
+function TypePickerBox({ children }: { children: React.ReactNode }) {
+  const inMenu = React.useContext(MenuSurface)
+  return <div className={inMenu ? 'w-40' : 'w-44'}>{children}</div>
+}
+
 export type ContextActionProps<T extends RowData> = {
   viewOnly?: boolean
   // Every `tableFormatting` scope key the current selection maps to. Colour /
@@ -1163,10 +1176,8 @@ export function useContextActions<T extends RowData>(
       applies: () => !!column,
       render: () => (
         <>
-          <span className="text-2xs font-semibold uppercase tracking-wide text-slate-400">
-            Type
-          </span>
-          <div className="w-44">
+          <StripCaption>Type</StripCaption>
+          <TypePickerBox>
             <ColumnTypePicker
               value={currentPresetId}
               typeLabel={typeLabel}
@@ -1174,7 +1185,7 @@ export function useContextActions<T extends RowData>(
                 columnTypeOverrides.set(column!.id, presetId)
               }
             />
-          </div>
+          </TypePickerBox>
         </>
       ),
     },

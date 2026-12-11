@@ -18,13 +18,21 @@
   one line: there the same keys save as before and a pasted line break becomes a
   space.
 
+- Column menu arrow: the letter of a selected column shows a small arrow that
+  opens the column menu, the same one as right-click: column type, insert,
+  delete, hide, pin, sort and group. It works on a phone and while the controls
+  above the grid are hidden (`hideControls`), where the type choice could not be
+  reached before. Reachable from CSS as `[data-jt="column-menu"]`.
+
 ### Changed
 - Typing in a cell now happens in one box that covers the whole cell. The box
   grows sideways while the text is longer than the cell (to the right, or to the
   left for right-aligned cells), stops at the edge of the table frame or at a
   frozen column, and from there wraps and grows downwards. List and date cells
-  stay on one line so their list or calendar stays under the cell. The text does
-  not move when the box opens.
+  stay on one line so their list or calendar stays under the cell. The text
+  starts at the top of the box: in a row taller than its text it moves up from
+  the middle when the box opens, and in a row with no room to spare it stays
+  where it was.
 - The box is a `<textarea>` inside `[data-jt="editor"]`. Page code or tests that
   looked for `td input` while a cell is being edited must look for `td textarea`.
   A cell at rest is still a read-only `<input>`, except a cell whose text has a
@@ -37,6 +45,11 @@
   the editor box follow `--jt-accent`. Unset, they are the same colour as before.
 
 ### Fixed
+- Lists and panels opened from the right-click menu (the column type list,
+  colours, borders, number format, arrange) opened behind the menu, so nothing
+  in them could be picked. They now open in front of it.
+- In the right-click menu the "Column type" row had its label cut short by a
+  second "Type" caption; the row now shows the whole label.
 - A second ring was drawn inside a cell being edited: the keyboard focus ring
   landed on the text box as well as the selection outline around the cell.
 - Dragging a column or row border no longer redraws the table on every move.

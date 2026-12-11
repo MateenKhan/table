@@ -13,7 +13,7 @@ cells, and keeping a long table fast.
 
 Double-click a cell, press `Enter` or `F2` on the selected cell, or tap it a
 second time on a phone. The whole cell becomes the text box, as in Google
-Sheets, with the caret after the text.
+Sheets, with the caret after the text. The text starts at the top of the box.
 
 - While the text is longer than the cell, the box grows sideways over the
   neighbouring cells: to the right, or to the left for right-aligned cells such
@@ -76,6 +76,15 @@ The settings live under `meta.dropdown`:
 | `search` | `'fuzzy'` | `'fuzzy'`, `'contains'`, or your own scoring function. |
 | `searchColumns` | none | Other columns of the same rows to search too. |
 | `onOptionAdded` | none | Called when someone adds a new entry. |
+
+## Changing a column's type
+
+Click a column's letter to select the column. A small arrow appears on the
+letter; press it to open the column menu, and choose the type (text, number,
+decimal, currency, percent, date, dropdown, file, image and more) from the
+**Column type** row. The same menu opens on right-click, and it also holds
+insert, delete, hide, pin, sort and group. The arrow is there on a phone too,
+and when the controls above the grid are hidden with `hideControls`.
 
 ## Long tables
 

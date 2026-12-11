@@ -86,6 +86,7 @@ Each column type has built-in rendering, editing, validation, and sorting.
 - **CSV Export/Import**: Full CSV support with proper escaping
 - **Undo/Redo**: Complete action history
 - **Column Operations**: Pin, sort, group, resize, reorder
+- **Column Menu**: Select a column and an arrow on its letter opens the column menu (change the column type, insert, delete, hide, pin, sort, group); the same menu opens on right-click
 - **Row Operations**: Freeze rows, add/delete rows, pagination
 - **Blank Sheet Mode**: Start with an empty spreadsheet grid
 - **Context Menu**: Right-click for cell operations

@@ -560,6 +560,9 @@ import '@jugaaadi/table/style.css'
   above / below any selected row (from the contextual strip) — works on any
   table, grouped or flat, built-in or your own.
 - Per-column **type** picker and an **Arrange** menu (pin / sort / group).
+- **Column menu arrow** — select a column and its letter shows a small arrow
+  that opens the column menu (type, insert, delete, hide, pin, sort, group), the
+  same one as right-click. Works on a phone and with the controls hidden.
 - **Freeze / lock rows** (with a lock indicator), per-**row height** (S / M / L),
   **delete row**, and **promote a row to the header**.
 
