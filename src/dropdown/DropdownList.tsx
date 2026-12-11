@@ -100,7 +100,7 @@ export function DropdownList({ anchor, listId, rows, activeIndex, waiting, setti
   }
 
   const rowClass = (index: number) =>
-    `flex min-h-9 cursor-pointer items-center gap-2 px-2.5 py-1.5 [@media(pointer:coarse)]:min-h-11 ${
+    `flex min-h-9 cursor-pointer items-center gap-2 px-2.5 py-1.5 [@media(pointer:coarse)]:min-h-[44px] ${
       index === activeIndex ? 'bg-sky-100 text-slate-900' : 'text-slate-700'
     } ${settings?.optionClassName ?? ''}`
 
