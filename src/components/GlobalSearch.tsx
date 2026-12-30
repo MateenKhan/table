@@ -1,4 +1,5 @@
-import { Column, RowData, SortingState, Table } from '@tanstack/react-table'
+import type { RowData, SortingState } from '@tanstack/react-table'
+import type { Column, Table } from '../list/tanstack'
 import React from 'react'
 import { Check, X, Server } from 'lucide-react'
 import Tooltip from '../ui/Tooltip'
@@ -59,7 +60,7 @@ type Message = { tone: 'error' | 'ok' | 'info'; text: string }
 // A column's header can be a string or a render function; only the string kind
 // is safe to read without a header context, so anything else is humanised from
 // the column id (`firstName` -> `First Name`).
-function columnLabel(column: Column<any, unknown>): string {
+function columnLabel<T extends RowData>(column: Column<T>): string {
   const header = column.columnDef.header
   if (typeof header === 'string' && header.trim()) return header
   const spaced = column.id
@@ -332,7 +333,7 @@ export function GlobalSearch<T extends RowData>({
     const hadLimit = appliedLimitRef.current !== ''
     if (value.limit) {
       if (!hadLimit) {
-        const state = table.getState()
+        const state = table.store.get()
         prevViewRef.current = {
           sorting: state.sorting,
           pageSize: state.pagination.pageSize,

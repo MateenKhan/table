@@ -1,4 +1,5 @@
-import type { Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { Table } from './tanstack'
 import { viewOf } from './viewOf'
 
 const escapeCell = (value: unknown): string => {
@@ -6,7 +7,7 @@ const escapeCell = (value: unknown): string => {
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-export function toCsv<TData>(table: Table<TData>, formatted = false): string {
+export function toCsv<TData extends RowData>(table: Table<TData>, formatted = false): string {
   const columns = table
     .getVisibleLeafColumns()
     .filter((column) => column.accessorFn)
@@ -16,7 +17,7 @@ export function toCsv<TData>(table: Table<TData>, formatted = false): string {
   })
   const view = formatted ? viewOf(table) : undefined
   const cellText = (columnId: string, value: unknown) => view?.display(columnId, value) ?? value
-  const rows = table.getPrePaginationRowModel().rows.map((row) =>
+  const rows = table.getPrePaginatedRowModel().rows.map((row) =>
     columns.map((column) => escapeCell(cellText(column.id, row.getValue(column.id)))).join(','),
   )
   return [head.join(','), ...rows].join('\r\n')

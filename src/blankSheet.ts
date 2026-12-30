@@ -3,7 +3,7 @@
 // pure: App calls these to reset both the column model and the rows, then applies
 // `defaultColumn` (the EditableCell renderer) so the plain defs below become live
 // editable columns.
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from './list/tanstack'
 
 /**
  * Generic text columns for a blank sheet. Ids / accessorKeys are `col1..colN`.

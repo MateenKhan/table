@@ -7,13 +7,13 @@ type Props = {
 }
 
 export const TablePins: React.FC<Props> = ({ isPinned, pin }) => {
-  const pinLeft = () => pin('left')
+  const pinLeft = () => pin('start')
   const unPin = () => pin(false)
-  const pinRight = () => pin('right')
+  const pinRight = () => pin('end')
 
   return (
     <div className="flex gap-1 justify-center">
-      {isPinned !== 'left' ? (
+      {isPinned !== 'start' ? (
         <button className="border rounded px-2" onClick={pinLeft}>
           {'<='}
         </button>
@@ -23,7 +23,7 @@ export const TablePins: React.FC<Props> = ({ isPinned, pin }) => {
           X
         </button>
       ) : null}
-      {isPinned !== 'right' ? (
+      {isPinned !== 'end' ? (
         <button className="border rounded px-2" onClick={pinRight}>
           {'=>'}
         </button>

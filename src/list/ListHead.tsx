@@ -1,10 +1,11 @@
-import { flexRender, type Header, type Table } from '@tanstack/react-table'
+import { flexRender, type RowData } from '@tanstack/react-table'
+import type { Header, Table } from './tanstack'
 import { Icon } from './icons'
 import { cx } from './classNames'
 import { FilterInput } from './FilterInput'
 import { alignClass, pinEdgeClass, pinStyle } from './pinStyle'
 
-type Props<TData> = {
+type Props<TData extends RowData> = {
   table: Table<TData>
   showFilters: boolean
   filterDelay: number
@@ -12,7 +13,7 @@ type Props<TData> = {
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
 
-export const headerLabel = <TData,>(header: Header<TData, unknown>) => {
+export const headerLabel = <TData extends RowData>(header: Header<TData, unknown>) => {
   const def = header.column.columnDef.header
   return typeof def === 'string' && def ? def : header.column.id
 }
@@ -23,7 +24,7 @@ function SortIcon({ dir }: { dir: false | 'asc' | 'desc' }) {
   return <Icon name="sortable" size={12} className="jtl-sort-idle" />
 }
 
-function HeadCell<TData>({ header }: { header: Header<TData, unknown> }) {
+function HeadCell<TData extends RowData>({ header }: { header: Header<TData, unknown> }) {
   const { column } = header
   const leaf = header.subHeaders.length === 0
   const sorted = column.getIsSorted()
@@ -57,7 +58,7 @@ function HeadCell<TData>({ header }: { header: Header<TData, unknown> }) {
   )
 }
 
-export function ListHead<TData>({ table, showFilters, filterDelay }: Props<TData>) {
+export function ListHead<TData extends RowData>({ table, showFilters, filterDelay }: Props<TData>) {
   const groups = table.getHeaderGroups()
   const leafHeaders = groups[groups.length - 1]?.headers ?? []
   return (

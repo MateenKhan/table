@@ -1,4 +1,5 @@
-import { Column, RowData, Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { Column, Table } from './list/tanstack'
 import React from 'react'
 import { flushSync } from 'react-dom'
 import {
@@ -59,7 +60,7 @@ const selectorForIds = (ids: string[]) =>
 
 /* ------------------------------------------------------------ table -> tree */
 
-const toNode = <T,>(column: Column<T, unknown>): ColumnNode =>
+const toNode = <T extends RowData>(column: Column<T, unknown>): ColumnNode =>
   column.columns.length
     ? { id: column.id, children: column.columns.map(toNode) }
     : { id: column.id }

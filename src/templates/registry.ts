@@ -1,6 +1,6 @@
 // Profile registry + composition. EXCLUDED from the shared UI import.
 
-import { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from '../list/tanstack'
 import { interiorVertical } from './interior'
 import { Profile, ProfileColumn, Vertical } from './types'
 

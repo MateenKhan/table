@@ -1,4 +1,5 @@
-import { Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { Table } from '../list/tanstack'
 import { useCellSelection } from '../useCellSelection'
 import {
   formatCellValue,
@@ -11,8 +12,8 @@ import {
 // past this cap we stop scanning and just report what we have.
 const SCAN_CAP = 5000
 
-type Props = {
-  table: Table<any>
+type Props<T extends RowData> = {
+  table: Table<T>
 }
 
 // Coerce a stored cell value into a finite number, or null when it is not one.
@@ -40,7 +41,7 @@ const formatPlain = (n: number): string => {
   return n.toLocaleString('en-US', { maximumFractionDigits: 3 })
 }
 
-export default function StatsBar({ table }: Props) {
+export default function StatsBar<T extends RowData>({ table }: Props<T>) {
   const selection = useCellSelection()
   const scope = selection?.selectionScope
 

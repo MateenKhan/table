@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from './tanstack'
 import { ListTable } from './ListTable'
 
 type Order = { id: string; customer: string; note: string; status: string }

@@ -1,4 +1,5 @@
-import { CellContext, RowData } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { CellContext } from '../list/tanstack'
 import React from 'react'
 import { format as formatDate, parseISO, isValid } from 'date-fns'
 import { DayPicker } from 'react-day-picker'

@@ -1,6 +1,6 @@
 // Dependency-free unit tests for the query builder's rule engine.
 // Run with:  npx tsx src/globalSearch.test.ts
-import type { Row } from '@tanstack/react-table'
+import type { Row } from './list/tanstack'
 import {
   buildCommonSuggestions,
   canRuleOnType,

@@ -1,11 +1,12 @@
 import React from 'react'
-import type { Column, Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { Column, Table } from './tanstack'
 import { FormatPicker } from './FormatPicker'
 import { Icon } from './icons'
 import { useLabels } from './labelsContext'
 import { viewOf } from './viewOf'
 
-const columnLabel = <TData,>(column: Column<TData, unknown>) => {
+const columnLabel = <TData extends RowData>(column: Column<TData, unknown>) => {
   const header = column.columnDef.header
   return typeof header === 'string' && header ? header : column.id
 }
@@ -21,7 +22,7 @@ function useCloseOnOutside(ref: React.RefObject<HTMLDetailsElement>) {
   }, [ref])
 }
 
-export function ColumnsMenu<TData>({ table }: { table: Table<TData> }) {
+export function ColumnsMenu<TData extends RowData>({ table }: { table: Table<TData> }) {
   const labels = useLabels()
   const ref = React.useRef<HTMLDetailsElement>(null)
   useCloseOnOutside(ref)
@@ -55,7 +56,7 @@ export function ColumnsMenu<TData>({ table }: { table: Table<TData> }) {
                   type="button"
                   aria-pressed={!!pinned}
                   aria-label={pinned ? labels.unpin(label) : labels.pin(label)}
-                  onClick={() => column.pin(pinned ? false : 'left')}
+                  onClick={() => column.pin(pinned ? false : 'start')}
                   className="jtl-btn jtl-btn--bare"
                 >
                   {pinned ? <Icon name="pinOff" size={12} /> : <Icon name="pin" size={12} />}

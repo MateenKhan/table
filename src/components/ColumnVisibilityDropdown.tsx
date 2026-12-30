@@ -1,4 +1,5 @@
-import { Column, RowData, Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { Column, Table } from '../list/tanstack'
 import React from 'react'
 
 type Props<T extends RowData> = {
@@ -120,30 +121,30 @@ export function ColumnVisibilityDropdown<T extends RowData>({
                       <span className="flex items-center gap-1">
                         <button
                           className={`rounded-lg border px-2 text-sm font-bold transition-colors ${
-                            pinned === 'left'
+                            pinned === 'start'
                               ? 'bg-accent-50 text-accent-700 border-accent-200'
                               : 'bg-white text-slate-700 border-slate-200 sm:hover:bg-slate-50'
                           }`}
                           onClick={() =>
-                            column.pin(pinned === 'left' ? false : 'left')
+                            column.pin(pinned === 'start' ? false : 'start')
                           }
                           title={
-                            pinned === 'left' ? 'Unpin' : 'Pin to the left'
+                            pinned === 'start' ? 'Unpin' : 'Pin to the left'
                           }
                         >
                           {'<='}
                         </button>
                         <button
                           className={`rounded-lg border px-2 text-sm font-bold transition-colors ${
-                            pinned === 'right'
+                            pinned === 'end'
                               ? 'bg-accent-50 text-accent-700 border-accent-200'
                               : 'bg-white text-slate-700 border-slate-200 sm:hover:bg-slate-50'
                           }`}
                           onClick={() =>
-                            column.pin(pinned === 'right' ? false : 'right')
+                            column.pin(pinned === 'end' ? false : 'end')
                           }
                           title={
-                            pinned === 'right' ? 'Unpin' : 'Pin to the right'
+                            pinned === 'end' ? 'Unpin' : 'Pin to the right'
                           }
                         >
                           {'=>'}

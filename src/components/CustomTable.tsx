@@ -1,18 +1,11 @@
-import {
-  Cell,
-  Column,
-  flexRender,
-  Header,
-  Row,
-  RowData,
-  Table,
-} from '@tanstack/react-table'
+import { flexRender, type RowData } from '@tanstack/react-table'
+import type { Cell, Column, Header, Row, Table } from '../list/tanstack'
 import React from 'react'
 import { createPortal } from 'react-dom'
 import { CellDecoration, useCellSelection } from '../useCellSelection'
 import { useRowWindow } from '../useRowWindow'
 import { planColumnSizes, showColumnSizes, type HeaderSpan } from '../columnSizes'
-import type { ShowColumnSizing } from '../useLiveColumnResize'
+import { useLiveColumnResize } from '../useLiveColumnResize'
 import type { CellPos } from '../useCellSelection'
 import { useThumbnailMetrics } from '../thumbnailSize'
 import useColumnDrag from '../useColumnDrag'
@@ -95,14 +88,18 @@ function hasDrawnBorder(borders?: Borders): boolean {
   )
 }
 
+// The v9 cell stays stable when its row is checked. Include the checkbox state
+// in the memoized props so selection updates redraw only the affected controls.
+function renderCell<T extends RowData>({ cell }: { cell: Cell<T>; selected?: boolean }) {
+  return <>{flexRender(cell.column.columnDef.cell, cell.getContext())}</>
+}
+
+const CellContent = React.memo(renderCell) as typeof renderCell
+
 // The per-cell border overlay. Sits at the cell's inner edge, above the content
 // and hairline grid (zIndex 1) but BELOW the accent selection decoration
 // (zIndex 2/3) so a live selection never hides an applied border for good, and
 // `pointerEvents: none` keeps it clear of cell selection / editing.
-const CellContent = React.memo(function CellContent({ cell }: { cell: Cell<unknown, unknown> }) {
-  return <>{flexRender(cell.column.columnDef.cell, cell.getContext())}</>
-})
-
 function BorderOverlay({ borders }: { borders: Borders }) {
   return (
     <span
@@ -361,12 +358,12 @@ function getHeaderPinningStyles<T extends RowData>(
   return {
     position: 'sticky',
     top,
-    left: isPinned === 'left' ? `${header.getStart('left')}px` : undefined,
+    left: isPinned === 'start' ? `${header.getStart()}px` : undefined,
     right:
-      isPinned === 'right'
+      isPinned === 'end'
         ? `${
-            table.getRightTotalSize() -
-            header.getStart('right') -
+            table.getTotalSize() -
+            header.getStart() -
             header.getSize()
           }px`
         : undefined,
@@ -377,7 +374,7 @@ function getHeaderPinningStyles<T extends RowData>(
     // edge shadow stays inline (it depends on which side is pinned); it is a
     // hairline slate, never the old heavy `gray`.
     boxShadow: isPinned
-      ? isPinned === 'left'
+      ? isPinned === 'start'
         ? '-4px 0 4px -4px rgba(148, 163, 184, 0.6) inset'
         : '4px 0 4px -4px rgba(148, 163, 184, 0.6) inset'
       : undefined,
@@ -404,15 +401,15 @@ function getCellPinningStyles<T extends RowData>(
   return {
     position: 'sticky',
     left:
-      isPinned === 'left' ? `${cell.column.getStart('left')}px` : undefined,
+      isPinned === 'start' ? `${cell.column.getStart('start')}px` : undefined,
     right:
-      isPinned === 'right' ? `${cell.column.getAfter('right')}px` : undefined,
+      isPinned === 'end' ? `${cell.column.getAfter('end')}px` : undefined,
     width: cell.column.getSize(),
     zIndex: 1,
     // Background comes from the `bg-white` class on the <td>; only the pinned
     // edge shadow (side-dependent) stays inline, recoloured to a hairline slate.
     boxShadow:
-      isPinned === 'left'
+      isPinned === 'start'
         ? '-4px 0 4px -4px rgba(148, 163, 184, 0.6) inset'
         : '4px 0 4px -4px rgba(148, 163, 184, 0.6) inset',
   }
@@ -460,7 +457,6 @@ type Props<T extends RowData> = {
   disableHorizontalWheel?: boolean
   disableOneWayTouchScroll?: boolean
   virtualRows?: boolean
-  showColumnSizing?: ShowColumnSizing
   mergedCells?: MergeMap
   onMergeCells?: (anchorRow: number, anchorCol: number, rowSpan: number, colSpan: number) => void
   onUnmergeCells?: (anchorRow: number, anchorCol: number, rowSpan: number, colSpan: number) => void
@@ -487,7 +483,6 @@ export function CustomTable<T extends RowData>({
   disableHorizontalWheel = false,
   disableOneWayTouchScroll = false,
   virtualRows = false,
-  showColumnSizing,
   mergedCells = [],
   onMergeCells,
   onUnmergeCells,
@@ -506,40 +501,34 @@ export function CustomTable<T extends RowData>({
   const findHl = useFindHighlight()
   const tableRef = React.useRef<HTMLTableElement>(null)
   const sizeGroups = {
-    left: table.getLeftVisibleLeafColumns().map((column) => column.id),
+    left: table.getStartVisibleLeafColumns().map((column) => column.id),
     center: table.getCenterVisibleLeafColumns().map((column) => column.id),
-    right: table.getRightVisibleLeafColumns().map((column) => column.id),
+    right: table.getEndVisibleLeafColumns().map((column) => column.id),
   }
   const touchedColumns = React.useRef(new Set<string>())
-  React.useLayoutEffect(() => {
-    if (!showColumnSizing) return
-    showColumnSizing.current = (sizing) => {
-      const element = tableRef.current
-      if (!sizing || !element) {
-        touchedColumns.current.clear()
-        return
-      }
-      const spans: HeaderSpan[] = table
-        .getHeaderGroups()
-        .flatMap((group) => group.headers)
-        .filter((header) => header.subHeaders.length > 0 && !header.isPlaceholder)
-        .map((header) => ({ headerId: header.id, leafIds: leafColumnIds(header) }))
-      showColumnSizes({
-        table: element,
-        live: planColumnSizes(sizeGroups, (id) => {
-          const column = table.getColumn(id)
-          return column ? sizeWith(column, sizing) : 0
-        }),
-        saved: planColumnSizes(sizeGroups, (id) => table.getColumn(id)?.getSize() ?? 0),
-        touched: touchedColumns.current,
-        spans,
-        leftShiftPx: ROW_NUMBER_WIDTH,
-        extraWidthPx: ROW_NUMBER_WIDTH + (onAddColumn ? ADD_COLUMN_WIDTH_PX : 0),
-      })
+  const resize = useLiveColumnResize<T>((sizing) => {
+    const element = tableRef.current
+    if (!sizing || !element) {
+      touchedColumns.current.clear()
+      return
     }
-    return () => {
-      showColumnSizing.current = null
-    }
+    const spans: HeaderSpan[] = table
+      .getHeaderGroups()
+      .flatMap((group) => group.headers)
+      .filter((header) => header.subHeaders.length > 0 && !header.isPlaceholder)
+      .map((header) => ({ headerId: header.id, leafIds: leafColumnIds(header) }))
+    showColumnSizes({
+      table: element,
+      live: planColumnSizes(sizeGroups, (id) => {
+        const column = table.getColumn(id)
+        return column ? sizeWith(column, sizing) : 0
+      }),
+      saved: planColumnSizes(sizeGroups, (id) => table.getColumn(id)?.getSize() ?? 0),
+      touched: touchedColumns.current,
+      spans,
+      leftShiftPx: ROW_NUMBER_WIDTH,
+      extraWidthPx: ROW_NUMBER_WIDTH + (onAddColumn ? ADD_COLUMN_WIDTH_PX : 0),
+    })
   })
   // Column drag-and-drop. Everything it does between pick-up and drop is
   // imperative (see useColumnDrag), so a drag never re-renders this component.
@@ -596,9 +585,9 @@ export function CustomTable<T extends RowData>({
   // right-pinned) — the letter row must line up cell-for-cell with the cells
   // below it.
   const leafColumns = [
-    ...table.getLeftVisibleLeafColumns(),
+    ...table.getStartVisibleLeafColumns(),
     ...table.getCenterVisibleLeafColumns(),
-    ...table.getRightVisibleLeafColumns(),
+    ...table.getEndVisibleLeafColumns(),
   ] as Column<T, unknown>[]
 
   // Letter per leaf column, advancing the positional counter only for data
@@ -704,16 +693,16 @@ export function CustomTable<T extends RowData>({
     top?: number,
   ): React.CSSProperties => {
     const style = getHeaderPinningStyles(table, header, top)
-    if (header.column.getIsPinned() === 'left') {
-      style.left = `${header.getStart('left') + ROW_NUMBER_WIDTH}px`
+    if (header.column.getIsPinned() === 'start') {
+      style.left = `${header.getStart() + ROW_NUMBER_WIDTH}px`
     }
     return style
   }
 
   const shiftedCellStyle = (cell: Cell<T, unknown>): React.CSSProperties => {
     const style = getCellPinningStyles(cell)
-    if (cell.column.getIsPinned() === 'left') {
-      style.left = `${cell.column.getStart('left') + ROW_NUMBER_WIDTH}px`
+    if (cell.column.getIsPinned() === 'start') {
+      style.left = `${cell.column.getStart('start') + ROW_NUMBER_WIDTH}px`
     }
     return style
   }
@@ -728,12 +717,10 @@ export function CustomTable<T extends RowData>({
       width: col.getSize(),
       zIndex: pinned ? 6 : 5,
     }
-    if (pinned === 'left') {
-      style.left = `${col.getStart('left') + ROW_NUMBER_WIDTH}px`
-    } else if (pinned === 'right') {
-      style.right = `${
-        table.getRightTotalSize() - col.getStart('right') - col.getSize()
-      }px`
+    if (pinned === 'start') {
+      style.left = `${col.getStart('start') + ROW_NUMBER_WIDTH}px`
+    } else if (pinned === 'end') {
+      style.right = `${col.getAfter('end')}px`
     }
     return style
   }
@@ -804,7 +791,7 @@ export function CustomTable<T extends RowData>({
   // the visible order IS the data order — so it is switched off the moment any
   // sort / group / filter / global-search is active or the rows span more than
   // one page. When off, the gutter is a plain click-to-select with no drag.
-  const dragState = table.getState()
+  const dragState = table.store.get()
   const rowDragEnabled =
     !!onReorderRows &&
     dragState.sorting.length === 0 &&
@@ -1344,11 +1331,11 @@ export function CustomTable<T extends RowData>({
               <span className="jt-group-caret" aria-hidden="true">
                 {cell.row.getIsExpanded() ? '▾' : '▸'}
               </span>
-              <CellContent cell={cell as Cell<unknown, unknown>} />
+              <CellContent cell={cell} />
               <span className="jt-group-count">{cell.row.subRows.length}</span>
             </button>
           ) : cell.getIsAggregated() ? null : cell.getIsPlaceholder() ? null : (
-            <CellContent cell={cell as Cell<unknown, unknown>} />
+            <CellContent cell={cell} selected={cell.column.id === 'select' && cell.row.getIsSelected()} />
           )
 
           // Base structural style, then — for a frozen row — lift the cell to
@@ -1939,7 +1926,7 @@ export function CustomTable<T extends RowData>({
                     </button>
                   ) : null}
                   {/* Resize the column from the coordinate row too. Reuses the
-                      leaf header's TanStack resize handler so it behaves exactly
+                      leaf header's live resize handler so it behaves exactly
                       like the header grip; double-click auto-fits (batched over a
                       multi-column / all selection). */}
                   {isData ? (
@@ -1947,12 +1934,8 @@ export function CustomTable<T extends RowData>({
                       data-resize-handle="true"
                       className={colGripClass}
                       title="Drag to resize · double-click to fit"
-                      onMouseDown={leafHeaderByColumnId
-                        .get(col.id)
-                        ?.getResizeHandler()}
-                      onTouchStart={leafHeaderByColumnId
-                        .get(col.id)
-                        ?.getResizeHandler()}
+                      onMouseDown={resize(leafHeaderByColumnId.get(col.id))}
+                      onTouchStart={resize(leafHeaderByColumnId.get(col.id))}
                       onClick={(event) => event.stopPropagation()}
                       onDoubleClick={(event) => {
                         event.preventDefault()
@@ -2266,8 +2249,8 @@ export function CustomTable<T extends RowData>({
                       // scrolling; sm:hover paints it only under a cursor.
                       className="absolute right-0 top-0 h-full w-4 sm:w-1.5 select-none touch-none cursor-col-resize sm:hover:bg-slate-300"
                       title="Drag to resize · double-click to fit"
-                      onMouseDown={header.getResizeHandler()}
-                      onTouchStart={header.getResizeHandler()}
+                      onMouseDown={resize(header)}
+                      onTouchStart={resize(header)}
                       // Double-click the resize line to auto-fit (Excel). Batches
                       // across the selection when several columns are selected.
                       onDoubleClick={(event) => {

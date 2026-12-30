@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0-next.0 — Unreleased
+
+- Both table components use TanStack Table 9.3.8 with the existing spreadsheet
+  selection, editing and history. The preview requires Node 20+.
+- Use this package's column types when migrating. See the
+  [preview notes](README.md#tanstack-table-v9-preview) for renderer compatibility
+  and the opt-in npm tag.
+
 ## 0.5.0 — 2026-12-11
 
 ### Added

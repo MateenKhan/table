@@ -1,6 +1,7 @@
 import React from 'react'
 import { createPortal } from 'react-dom'
-import type { Column, RowData, Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { Column, Table } from '../list/tanstack'
 import type { LucideIcon } from 'lucide-react'
 import {
   ArrowDownToLine,
@@ -910,7 +911,7 @@ export function useContextActions<T extends RowData>(
 
   // ── Column operations (the removed "Columns" dropdown's job) ───────────────
   const sorted = column?.getIsSorted() // false | 'asc' | 'desc'
-  const pinned = column?.getIsPinned() // false | 'left' | 'right'
+  const pinned = column?.getIsPinned() // false | 'start' | 'end'
   const hiddenColumns =
     table
       ?.getAllLeafColumns()
@@ -1225,18 +1226,18 @@ export function useContextActions<T extends RowData>(
                   <MenuItem
                     icon={ArrowLeftToLine}
                     label="Pin left"
-                    active={pinned === 'left'}
+                    active={pinned === 'start'}
                     onClick={() => {
-                      column!.pin(pinned === 'left' ? false : 'left')
+                      column!.pin(pinned === 'start' ? false : 'start')
                       close()
                     }}
                   />
                   <MenuItem
                     icon={ArrowRightToLine}
                     label="Pin right"
-                    active={pinned === 'right'}
+                    active={pinned === 'end'}
                     onClick={() => {
-                      column!.pin(pinned === 'right' ? false : 'right')
+                      column!.pin(pinned === 'end' ? false : 'end')
                       close()
                     }}
                   />

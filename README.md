@@ -7,7 +7,7 @@ spreadsheet UI, not just a grid.
 
 ## Built on — and crediting — TanStack Table
 
-This project is an **extension of [TanStack Table v8](https://tanstack.com/table)**.
+This project is an **extension of [TanStack Table v9](https://tanstack.com/table)**.
 It began life as the official TanStack Table **"kitchen-sink" example** and grew
 into a complete spreadsheet on top of it — TanStack Table remains the core engine
 (columns, sorting, filtering, grouping, pinning, pagination, the row model).
@@ -18,6 +18,25 @@ Enormous thanks to **[Tanner Linsley](https://github.com/tannerlinsley)** and th
 it. Attribution is preserved in [`LICENSE`](./LICENSE).
 
 ---
+
+## TanStack Table v9 preview
+
+The `0.6.0-next.0` candidate uses [TanStack Table 9.3.8](https://tanstack.com/table/latest/docs/framework/react/guide/migrating)
+and requires Node 20+ and React 18+. Existing applications can stay on
+`@jugaaadi/table@latest`. Once the preview is published, opt in with
+`npm install @jugaaadi/table@next` and keep the same component and CSS imports.
+
+Import `ColumnDef<TData, TValue>` from this package or its `/list` entry. Both
+accept `sortingFn`, `sortFn` and the existing three-argument aggregation callback.
+Saved sheet layouts and snapshots still use `left` and `right`. Custom renderers
+can read `table.getState()`. For direct TanStack APIs, use v9 row-object types,
+call methods on their row or column, and pass `start` or `end` to `column.pin`.
+Raw v8 TanStack types are not interchangeable with v9 types.
+
+Maintainers should keep `publishConfig.tag` set to `next` for previews. The
+existing release workflow publishes on version tags. Verify the preview with
+consuming applications before authorizing a separate stable release and
+removing the preview tag setting.
 
 ## Install & use
 
@@ -47,7 +66,7 @@ export default function App() {
 }
 ```
 
-- `columns` are TanStack Table [`ColumnDef`](https://tanstack.com/table/latest/docs/api/core/column-def)s (re-exported as `ColumnDef`); omit `columns`/`data` for a blank sheet the user builds themselves.
+- Use the exported `ColumnDef` type for `columns`. Omit `columns` and `data` to start with a blank sheet.
 - **`react` / `react-dom` 18+** are peer dependencies (bring your own).
 - Import **`@jugaaadi/table/style.css` once** — the component ships its compiled styles, so you don't need Tailwind configured in your app.
 
@@ -631,7 +650,7 @@ npm run typecheck
 
 ## Tech stack
 
-React 18 · TypeScript · Vite 6 · **[TanStack Table v8](https://tanstack.com/table)** ·
+React 18 · TypeScript · Vite 6 · **[TanStack Table v9](https://tanstack.com/table)** ·
 Tailwind CSS · Framer Motion · react-colorful · react-day-picker · react-dropzone ·
 fflate · lz-string.
 

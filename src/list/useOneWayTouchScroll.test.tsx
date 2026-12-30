@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from './tanstack'
 import { ListTable } from './ListTable'
 import { SpreadsheetTable, type ColumnDef as SheetColumnDef } from '../lib'
 import { fakeScroller, fakeScrollTop, touch } from '../test/scroller'

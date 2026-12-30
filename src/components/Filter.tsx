@@ -1,4 +1,5 @@
-import { Column, RowData, Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { Column, Table } from '../list/tanstack'
 import React from 'react'
 import DebouncedInput from './DebouncedInput'
 
@@ -111,15 +112,15 @@ export function Filter<T extends RowData>({ column, table }: Props<T>) {
   return typeof firstValue === 'number' ? (
     <NumberInput
       columnFilterValue={columnFilterValue as [number, number]}
-      getFacetedMinMaxValues={column.getFacetedMinMaxValues}
-      setFilterValue={column.setFilterValue}
+      getFacetedMinMaxValues={() => column.getFacetedMinMaxValues()}
+      setFilterValue={(value) => column.setFilterValue(value)}
     />
   ) : (
     <TextInput
       columnId={column.id}
       columnFilterValue={columnFilterValue as string}
       columnSize={uniqueValues.size}
-      setFilterValue={column.setFilterValue}
+      setFilterValue={(value) => column.setFilterValue(value)}
       sortedUniqueValues={sortedUniqueValues}
     />
   )

@@ -1,13 +1,14 @@
 import type React from 'react'
 import type {
-  ColumnDef,
   ColumnFiltersState,
+  ColumnVisibilityState as VisibilityState,
   ExpandedState,
   PaginationState,
   RowData,
-  VisibilityState,
   SortingState,
+  TableFeatures,
 } from '@tanstack/react-table'
+import type { ColumnDef } from './tanstack'
 import type { ListLabels } from './labels'
 import type { ColumnFormat, ColumnFormats, DatePattern, FormatKind, FormatOptions } from './format'
 
@@ -34,7 +35,7 @@ export type ListView = {
   wraps: (columnId: string) => boolean
 }
 
-export type ListTableProps<TData> = {
+export type ListTableProps<TData extends RowData> = {
   columns: ColumnDef<TData, any>[]
   data: TData[]
   getRowId?: (row: TData, index: number) => string
@@ -85,7 +86,7 @@ export type ListTableProps<TData> = {
 }
 
 declare module '@tanstack/react-table' {
-  interface ColumnMeta<TData extends RowData, TValue> {
+  interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue> {
     align?: 'left' | 'center' | 'right'
     wrap?: boolean
     format?: ColumnFormat

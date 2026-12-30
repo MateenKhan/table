@@ -8,7 +8,8 @@
 // machinery — the `DefaultCell` dispatch renders text/number/date/image/file
 // from `meta.type`, and header text comes back as a plain string.
 
-import type { ColumnDef, RowData } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { ColumnDef } from './list/tanstack'
 import type { TypeOptions } from './columnTypes'
 
 export type ColumnSchemaLeaf = {
