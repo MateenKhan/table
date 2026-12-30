@@ -1,4 +1,4 @@
-import { Cell, FilterFn, Row } from '@tanstack/react-table'
+import type { Cell, FilterFn, Row } from './list/tanstack'
 import { rankItem } from '@tanstack/match-sorter-utils'
 import {
   ColumnType,

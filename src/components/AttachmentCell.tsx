@@ -1,4 +1,5 @@
-import { CellContext, RowData } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { CellContext } from '../list/tanstack'
 import { UploadCloud } from 'lucide-react'
 import React from 'react'
 import {

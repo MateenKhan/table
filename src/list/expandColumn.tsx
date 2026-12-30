@@ -1,10 +1,11 @@
-import type { CellContext, ColumnDef } from '@tanstack/react-table'
+import type { RowData, ColumnDef } from '@tanstack/react-table'
+import type { CellContext, Features } from './tanstack'
 import { Icon } from './icons'
 import { useLabels } from './labelsContext'
 
 export const EXPAND_COLUMN_ID = 'jtl-expand'
 
-function ExpandToggle<TData>({ row }: CellContext<TData, unknown>) {
+function ExpandToggle<TData extends RowData>({ row }: CellContext<TData, unknown>) {
   const labels = useLabels()
   if (!row.getCanExpand()) return null
   const open = row.getIsExpanded()
@@ -21,7 +22,7 @@ function ExpandToggle<TData>({ row }: CellContext<TData, unknown>) {
   )
 }
 
-export function expandColumn<TData>(): ColumnDef<TData, unknown> {
+export function expandColumn<TData extends RowData>(): ColumnDef<Features, TData, unknown> {
   return {
     id: EXPAND_COLUMN_ID,
     header: '',

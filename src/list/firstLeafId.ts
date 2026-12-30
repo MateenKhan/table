@@ -1,14 +1,13 @@
-import type { ColumnDef } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { ColumnDef } from './tanstack'
 
-type AnyDef = ColumnDef<any, any> & { accessorKey?: string; columns?: AnyDef[] }
-
-export function firstLeafId(columns: ColumnDef<any, any>[]): string | undefined {
-  const first = columns[0] as AnyDef | undefined
+export function firstLeafId<TData extends RowData>(columns: readonly ColumnDef<TData, any>[]): string | undefined {
+  const first = columns[0]
   if (!first) return undefined
   if (first.columns?.length) return firstLeafId(first.columns)
   return (
     first.id ??
-    first.accessorKey?.replace(/\./g, '_') ??
+    ('accessorKey' in first ? String(first.accessorKey).replace(/\./g, '_') : undefined) ??
     (typeof first.header === 'string' ? first.header : undefined)
   )
 }

@@ -1,10 +1,5 @@
-import {
-  CellContext,
-  ColumnDef,
-  FilterFn,
-  SortingFn,
-  sortingFns,
-} from '@tanstack/react-table'
+import { sortFn_alphanumeric, type ColumnDef as NativeColumnDef } from '@tanstack/react-table'
+import type { CellContext, ColumnDef, FilterFn, SortFn, Features } from './list/tanstack'
 import React from 'react'
 import { Person } from './makeData'
 import {
@@ -33,13 +28,13 @@ export const fuzzyFilter: FilterFn<Person> = (
   const itemRank = rankItem(row.getValue(columnId), value)
 
   // Store the ranking info
-  addMeta(itemRank)
+  addMeta?.(itemRank)
 
   // Return if the item should be filtered in/out
   return itemRank.passed
 }
 
-export const fuzzySort: SortingFn<Person> = (rowA, rowB, columnId) => {
+export const fuzzySort: SortFn<Person> = (rowA, rowB, columnId) => {
   let dir = 0
 
   // Only sort by rank if the column has ranking information
@@ -51,7 +46,7 @@ export const fuzzySort: SortingFn<Person> = (rowA, rowB, columnId) => {
   }
 
   // Provide an alphanumeric fallback for when the item ranks are equal
-  return dir === 0 ? sortingFns.alphanumeric(rowA, rowB, columnId) : dir
+  return dir === 0 ? sortFn_alphanumeric(rowA, rowB, columnId) : dir
 }
 
 /**
@@ -76,7 +71,7 @@ const naturalCollator = new Intl.Collator(undefined, {
 /** Blank-ish values sort last in both directions rather than pretending to be ''. */
 const isBlank = (v: unknown) => v === null || v === undefined || v === ''
 
-export const naturalSort: SortingFn<Person> = (rowA, rowB, columnId) => {
+export const naturalSort: SortFn<Person> = (rowA, rowB, columnId) => {
   const a = rowA.getValue(columnId)
   const b = rowB.getValue(columnId)
 
@@ -146,14 +141,14 @@ function DefaultCell(props: CellContext<Person, unknown>) {
 }
 
 // Give our default column cell renderer editing superpowers!
-export const defaultColumn: Partial<ColumnDef<Person>> = {
+export const defaultColumn: Partial<NativeColumnDef<Features, Person>> = {
   cell: (props) => <DefaultCell {...props} />,
   minSize: 60,
   // Natural order everywhere unless a column asks for something else — so
   // `item2` precedes `item10` and `File 9` precedes `File 10`. TanStack's
   // default would auto-pick `alphanumeric`, which is close but splits on
   // case and handles blanks differently.
-  sortingFn: naturalSort,
+  sortFn: naturalSort,
 }
 
 // The row-checkbox column. Exported so a rebuilt-from-schema table (import /
@@ -209,7 +204,7 @@ export const columns: ColumnDef<Person>[] = [
         header: 'Full Name',
         cell: (info) => info.getValue(),
         filterFn: fuzzyFilter,
-        sortingFn: fuzzySort,
+        sortFn: fuzzySort,
         meta: { type: 'text' },
       },
     ],

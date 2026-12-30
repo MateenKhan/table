@@ -1,6 +1,6 @@
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from './list/tanstack'
 
-type Def = ColumnDef<Record<string, unknown>> & { columns?: Def[] }
+type Def = ColumnDef<Record<string, unknown>>
 
 const isDate = (type?: string) => type === 'date' || type === 'datetime'
 

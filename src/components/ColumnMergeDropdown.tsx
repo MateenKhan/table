@@ -1,4 +1,5 @@
-import { RowData, Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { Table } from '../list/tanstack'
 import React from 'react'
 import {
   ColumnMerge,

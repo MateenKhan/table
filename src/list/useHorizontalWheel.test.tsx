@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from './tanstack'
 import { ListTable } from './ListTable'
 import { fakeScroller, wheel } from '../test/scroller'
 

@@ -1,4 +1,5 @@
-import { RowData, Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { Table } from './list/tanstack'
 import React from 'react'
 import {
   evaluateFormula,
@@ -434,9 +435,9 @@ export function CellSelectionProvider<T extends RowData>({
   // then right-pinned. `getVisibleLeafColumns()` is NOT in that order once
   // anything is pinned, so column indices would silently shift.
   const columnIds = () => [
-    ...table.getLeftVisibleLeafColumns(),
+    ...table.getStartVisibleLeafColumns(),
     ...table.getCenterVisibleLeafColumns(),
-    ...table.getRightVisibleLeafColumns(),
+    ...table.getEndVisibleLeafColumns(),
   ].map((c) => c.id)
   const dataRows = () =>
     table.options.data as unknown as Record<string, unknown>[]
@@ -1260,8 +1261,8 @@ export function CellSelectionProvider<T extends RowData>({
     // hiding, and on any page but the last there are rows the paste should be
     // flowing into rather than inventing. Both of those keep the old clamped
     // behaviour, so growing can only ever add rows nobody was using.
-    const pagination = table.getState().pagination
-    const viewRows = table.getPrePaginationRowModel().rows
+    const pagination = table.store.get().pagination
+    const viewRows = table.getPrePaginatedRowModel().rows
     const pageOffset = (pagination?.pageIndex ?? 0) * (pagination?.pageSize ?? 0)
     const atSheetEnd =
       viewRows.length === baseLength && pageOffset + rowCount >= viewRows.length
@@ -1986,7 +1987,7 @@ export function CellSelectionProvider<T extends RowData>({
   // Selection is expressed in screen coordinates, so it stops meaning anything
   // as soon as the rendered row/column set changes. Editing and filling only
   // touch `data`, which is not part of this signature.
-  const state = table.getState()
+  const state = table.store.get()
   const viewSignature = JSON.stringify([
     state.pagination?.pageIndex,
     state.pagination?.pageSize,

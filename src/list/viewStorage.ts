@@ -1,5 +1,5 @@
 import React from 'react'
-import type { VisibilityState } from '@tanstack/react-table'
+import type { ColumnVisibilityState as VisibilityState } from '@tanstack/react-table'
 import type { ColumnFormats } from './format'
 
 export type StoredView = { visibility?: VisibilityState; formats?: ColumnFormats }

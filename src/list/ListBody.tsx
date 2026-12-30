@@ -1,5 +1,6 @@
 import React from 'react'
-import { flexRender, type Cell, type Row, type Table } from '@tanstack/react-table'
+import { flexRender, type RowData } from '@tanstack/react-table'
+import type { Cell, Row, Table } from './tanstack'
 import { cx } from './classNames'
 import { EXPAND_COLUMN_ID } from './expandColumn'
 import { formattedCell } from './formattedCell'
@@ -9,9 +10,9 @@ import { hasTextSelection, isOwnInteraction, ROW_LINK_ATTR, wantsNewTab } from '
 import type { ListTableProps } from './types'
 import { viewOf } from './viewOf'
 
-type RowOptions<TData> = Pick<ListTableProps<TData>, 'onRowClick' | 'getRowHref' | 'getRowProps' | 'renderExpanded'>
+type RowOptions<TData extends RowData> = Pick<ListTableProps<TData>, 'onRowClick' | 'getRowHref' | 'getRowProps' | 'renderExpanded'>
 
-type Props<TData> = RowOptions<TData> & {
+type Props<TData extends RowData> = RowOptions<TData> & {
   table: Table<TData>
   loading: boolean
   emptyMessage?: React.ReactNode
@@ -21,7 +22,7 @@ const openInNewTab = (href: string) => window.open(href, '_blank', 'noopener')
 
 const isRowLink = (target: EventTarget | null) => !!(target as Element | null)?.closest?.(`[${ROW_LINK_ATTR}]`)
 
-function CellContent<TData>({ cell }: { cell: Cell<TData, unknown> }) {
+function CellContent<TData extends RowData>({ cell }: { cell: Cell<TData, unknown> }) {
   const { column } = cell
   const view = viewOf(cell.getContext().table)
   const wrap = view ? view.wraps(column.id) : !!column.columnDef.meta?.wrap
@@ -37,7 +38,7 @@ function CellContent<TData>({ cell }: { cell: Cell<TData, unknown> }) {
   )
 }
 
-function BodyCell<TData>({ cell, href }: { cell: Cell<TData, unknown>; href?: string }) {
+function BodyCell<TData extends RowData>({ cell, href }: { cell: Cell<TData, unknown>; href?: string }) {
   const expander = cell.column.id === EXPAND_COLUMN_ID
   const content = expander ? flexRender(cell.column.columnDef.cell, cell.getContext()) : <CellContent cell={cell} />
   return (
@@ -56,7 +57,7 @@ function BodyCell<TData>({ cell, href }: { cell: Cell<TData, unknown>; href?: st
   )
 }
 
-function BodyRow<TData>({ row, onRowClick, getRowHref, getRowProps, renderExpanded }: RowOptions<TData> & { row: Row<TData> }) {
+function BodyRow<TData extends RowData>({ row, onRowClick, getRowHref, getRowProps, renderExpanded }: RowOptions<TData> & { row: Row<TData> }) {
   const href = getRowHref?.(row.original)
   const clickable = !!onRowClick || !!href
   const rowProps = getRowProps?.(row.original, row.index)
@@ -116,7 +117,7 @@ function BodyRow<TData>({ row, onRowClick, getRowHref, getRowProps, renderExpand
   )
 }
 
-export function ListBody<TData>({ table, loading, emptyMessage, ...rowOptions }: Props<TData>) {
+export function ListBody<TData extends RowData>({ table, loading, emptyMessage, ...rowOptions }: Props<TData>) {
   const labels = useLabels()
   const rows = table.getRowModel().rows
   if (!rows.length) {

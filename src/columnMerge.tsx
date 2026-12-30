@@ -1,11 +1,5 @@
-import {
-  CellContext,
-  Column,
-  ColumnDef,
-  flexRender,
-  RowData,
-  Table,
-} from '@tanstack/react-table'
+import { flexRender, type RowData } from '@tanstack/react-table'
+import type { CellContext, Column, ColumnDef, Table } from './list/tanstack'
 import React from 'react'
 import {
   ColumnType,
@@ -23,7 +17,7 @@ import { FIRST_SHEET_ID, sheetScopedKey } from './sheetRegistry'
 // a small, serialisable *descriptor*; `buildMergedColumns` folds the list of
 // descriptors over the base definitions and hands back the effective column
 // tree. That keeps the feature a pure function of state, so `useMemo` alone is
-// enough to give `useReactTable` a referentially stable `columns` value.
+// enough to give `useTable` a referentially stable `columns` value.
 
 /* ------------------------------------------------------------- descriptors */
 
@@ -173,25 +167,25 @@ export function withoutMerge(
 
 /* --------------------------------------------------- column-def primitives */
 
-type AnyDef<T> = ColumnDef<T, any>
+type AnyDef<T extends RowData> = ColumnDef<T, any>
 
 type Accessor<T> = (row: T, index: number) => unknown
 
-const isGroupDef = <T,>(def: AnyDef<T>): boolean =>
+const isGroupDef = <T extends RowData>(def: AnyDef<T>): boolean =>
   Array.isArray((def as { columns?: unknown[] }).columns)
 
-const childrenOf = <T,>(def: AnyDef<T>): AnyDef<T>[] =>
+const childrenOf = <T extends RowData>(def: AnyDef<T>): AnyDef<T>[] =>
   (def as { columns?: AnyDef<T>[] }).columns ?? []
 
 // The id TanStack will end up giving this definition.
-const defId = <T,>(def: AnyDef<T>): string => {
+const defId = <T extends RowData>(def: AnyDef<T>): string => {
   const anyDef = def as { id?: string; accessorKey?: string | number }
   return anyDef.id ?? String(anyDef.accessorKey ?? '')
 }
 
 // Rebuild the value getter a leaf definition would have had, so a merged column
 // can read its sources straight off the original row.
-const accessorFor = <T,>(def: AnyDef<T>): Accessor<T> => {
+const accessorFor = <T extends RowData>(def: AnyDef<T>): Accessor<T> => {
   const anyDef = def as {
     accessorFn?: Accessor<T>
     accessorKey?: string | number
@@ -210,7 +204,7 @@ const accessorFor = <T,>(def: AnyDef<T>): Accessor<T> => {
 
 /* ------------------------------------------------------------ merged cells */
 
-type Source<T> = {
+type Source<T extends RowData> = {
   id: string
   def: AnyDef<T>
   meta: TypeOptions | undefined
@@ -218,7 +212,7 @@ type Source<T> = {
   accessor: Accessor<T>
 }
 
-const sourceOf = <T,>(def: AnyDef<T>): Source<T> => {
+const sourceOf = <T extends RowData>(def: AnyDef<T>): Source<T> => {
   const meta = def.meta as TypeOptions | undefined
   return {
     id: defId(def),
@@ -385,7 +379,7 @@ function buildCombinedColumn<T extends RowData>(
 
 // Document order of every leaf definition, used to decide where a combined
 // column lands.
-function indexLeaves<T>(
+function indexLeaves<T extends RowData>(
   defs: AnyDef<T>[],
   into = new Map<string, { def: AnyDef<T>; order: number }>(),
 ) {
@@ -527,7 +521,7 @@ export function buildMergedColumns<T extends RowData>(
 }
 
 /** Every column id the effective tree still contains, for pruning table state. */
-export function collectColumnIds<T>(defs: AnyDef<T>[], into = new Set<string>()) {
+export function collectColumnIds<T extends RowData>(defs: AnyDef<T>[], into = new Set<string>()) {
   for (const def of defs) {
     const id = defId(def)
     if (id) into.add(id)

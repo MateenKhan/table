@@ -1,8 +1,9 @@
-import type { Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { Table } from './tanstack'
 import { Icon } from './icons'
 import { useLabels } from './labelsContext'
 
-type Props<TData> = {
+type Props<TData extends RowData> = {
   table: Table<TData>
   pageSizeOptions: number[]
   loading: boolean
@@ -10,9 +11,9 @@ type Props<TData> = {
 
 const formatCount = (value: number) => value.toLocaleString()
 
-export function ListPager<TData>({ table, pageSizeOptions, loading }: Props<TData>) {
+export function ListPager<TData extends RowData>({ table, pageSizeOptions, loading }: Props<TData>) {
   const labels = useLabels()
-  const { pageIndex, pageSize } = table.getState().pagination
+  const { pageIndex, pageSize } = table.store.get().pagination
   const total = table.getRowCount()
   const pageCount = Math.max(1, table.getPageCount())
   const from = total ? pageIndex * pageSize + 1 : 0

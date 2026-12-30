@@ -1,15 +1,16 @@
 import React from 'react'
-import type { Column } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { Column } from './tanstack'
 import { useLabels } from './labelsContext'
 import { useDebouncedCommit } from './useDebouncedCommit'
 
-type Props<TData> = {
+type Props<TData extends RowData> = {
   column: Column<TData, unknown>
   label: string
   delay: number
 }
 
-export function FilterInput<TData>({ column, label, delay }: Props<TData>) {
+export function FilterInput<TData extends RowData>({ column, label, delay }: Props<TData>) {
   const labels = useLabels()
   const committed = String(column.getFilterValue() ?? '')
   const [text, setText] = React.useState(committed)

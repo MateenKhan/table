@@ -1,23 +1,17 @@
 import {
-  ColumnFiltersState,
-  ColumnOrderState,
-  ColumnPinningState,
-  RowPinningState,
-  getCoreRowModel,
-  getFacetedMinMaxValues,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getExpandedRowModel,
-  getGroupedRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  GroupingState,
-  SortingState,
-  useReactTable,
+  useTable,
+  type ColumnFiltersState,
+  type ColumnOrderState,
+  type ColumnPinningState,
+  type GroupingState,
+  type RowPinningState,
+  type RowSelectionState,
+  type SortingState,
 } from '@tanstack/react-table'
+import { normalizeColumns, type Features } from './list/tanstack'
+import { readPins, readSelectedRows, sheetFeatures, writePins } from './sheetTable'
+import type { PersistedSheetView } from './sheetView'
 import React from 'react'
-import { useLiveColumnResize } from './useLiveColumnResize'
 import type { Person } from './makeData'
 
 import { useSkipper } from './hooks'
@@ -594,9 +588,9 @@ export const App = ({
 
   const [columnVisibility, setColumnVisibility] = React.useState({})
   const [grouping, setGrouping] = React.useState<GroupingState>([])
-  const [rowSelection, setRowSelection] = React.useState({})
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
   const [columnPinning, setColumnPinning] =
-    React.useState<ColumnPinningState>({})
+    React.useState<ColumnPinningState>(readPins)
   // Frozen rows — pinned to the top so they stay put while the rest scrolls
   // (two-tables-in-one).
   const [rowPinning, setRowPinning] = React.useState<RowPinningState>({
@@ -1005,7 +999,7 @@ export const App = ({
   // The column definitions are derived state: `baseColumns` stays the source of
   // truth and every merge the user makes is a descriptor folded over it. The
   // memo is what keeps `columns` referentially stable between renders, which
-  // useReactTable needs to avoid rebuilding the whole column model.
+  // useTable needs to avoid rebuilding the whole column model.
   // A loaded vertical brings its own schema, so it starts with no merges and
   // does not read/write the default sheet's persisted merges (keeping the two
   // from contaminating each other).
@@ -1131,16 +1125,12 @@ export const App = ({
     [merges],
   )
 
-  const liveResize = useLiveColumnResize<(typeof data)[number]>()
-  const table = useReactTable({
-    onColumnSizingChange: liveResize.onColumnSizingChange,
-    onColumnSizingInfoChange: liveResize.onColumnSizingInfoChange,
+  const tableColumns = React.useMemo(() => normalizeColumns(columns), [columns])
+  const table = useTable<Features, Person>({
+    features: sheetFeatures,
     data,
-    columns,
+    columns: tableColumns,
     defaultColumn,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     /*
      * Without this, pagination sits at TanStack's default of ten rows a page.
      * The standalone app has a pager in its toolbar so that is merely a page
@@ -1158,21 +1148,6 @@ export const App = ({
             : Math.max(10, dataProp?.length ?? 0, rowsProp ?? 0)),
       },
     },
-    getSortedRowModel: getSortedRowModel(),
-    getGroupedRowModel: getGroupedRowModel(),
-    /*
-     * Grouping without this produces groups you cannot open.
-     *
-     * TanStack builds the grouped tree from `getGroupedRowModel`, but the rows
-     * underneath a group are only ever emitted by the EXPANDED row model.
-     * Without it, grouping a 37-row sheet by status showed four rows, no
-     * expander and no way back to the data — the grouping toolbar worked and
-     * the feature was useless.
-     */
-    getExpandedRowModel: getExpandedRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getFacetedMinMaxValues: getFacetedMinMaxValues(),
     onColumnFiltersChange: setColumnFilters,
     onGlobalFilterChange: setGlobalFilter,
     globalFilterFn: globalSearchFilter,
@@ -1184,6 +1159,7 @@ export const App = ({
     onColumnPinningChange: setColumnPinning,
     onColumnOrderChange: setColumnOrder,
     onRowSelectionChange: setRowSelection,
+    enableRowRangeSelection: false,
     // Frozen rows: keep them rendered even when filtered/paged out.
     enableRowPinning: true,
     keepPinnedRows: true,
@@ -1394,7 +1370,6 @@ export const App = ({
   // Every cell whose DISPLAYED text contains the query, over the currently
   // filtered/sorted rows (so it matches what the user sees), across all pages.
   // Attachment columns are skipped (their value has no meaningful text).
-  liveResize.table.current = table
   const findMatches = React.useMemo(() => {
     const needle = findText.trim().toLowerCase()
     const out: { rowId: string; columnId: string; pos: number }[] = []
@@ -1482,7 +1457,7 @@ export const App = ({
     if (!findBarOpen) return
     const m = findMatches[findIndex]
     if (!m) return
-    const state = table.getState().pagination
+    const state = table.state.pagination
     const size = state.pageSize || 1
     const page = Math.floor(m.pos / size)
     if (state.pageIndex !== page) table.setPageIndex(page)
@@ -1615,7 +1590,7 @@ export const App = ({
 
   /** Everything the ACTIVE sheet is showing right now, as one plain object. */
   const captureActiveSheet = React.useCallback((): SheetSession => {
-    const state = table.getState()
+    const state = table.state
     return {
       data,
       formulas,
@@ -1702,7 +1677,7 @@ export const App = ({
       columnOrder: [],
       columnVisibility: {},
       columnSizing: {},
-      columnPinning: {},
+      columnPinning: readPins(),
       rowPinning: { top: [], bottom: [] },
       grouping: [],
       sorting: [],
@@ -1732,10 +1707,7 @@ export const App = ({
         columnOrder: view?.columnOrder ?? base.columnOrder,
         columnVisibility: view?.columnVisibility ?? base.columnVisibility,
         columnSizing: view?.columnSizing ?? base.columnSizing,
-        columnPinning: {
-          left: view?.columnPinning?.left ?? [],
-          right: view?.columnPinning?.right ?? [],
-        },
+        columnPinning: readPins(view?.columnPinning),
         rowPinning: {
           top: view?.rowPinning?.top ?? [],
           bottom: view?.rowPinning?.bottom ?? [],
@@ -1796,10 +1768,7 @@ export const App = ({
         columnOrder: outgoing.columnOrder,
         columnSizing: outgoing.columnSizing,
         columnVisibility: outgoing.columnVisibility,
-        columnPinning: {
-          left: outgoing.columnPinning.left ?? [],
-          right: outgoing.columnPinning.right ?? [],
-        },
+        columnPinning: writePins(outgoing.columnPinning),
         rowPinning: {
           top: (outgoing.rowPinning.top ?? []).map(String),
           bottom: (outgoing.rowPinning.bottom ?? []).map(String),
@@ -2008,19 +1977,19 @@ export const App = ({
       query: globalFilter,
       tableState: {
         columnOrder,
-        columnSizing: table.getState().columnSizing,
-        columnPinning,
+        columnSizing: table.state.columnSizing,
+        columnPinning: writePins(columnPinning),
         columnVisibility,
         rowPinning,
         // Sort / group / column-filter / selection / page size — the rest of the
         // view state, so the clone shows the same sorted, grouped, filtered,
         // paged and selected picture. `sorting` is uncontrolled, so it is read
         // straight off the table.
-        sorting: table.getState().sorting,
+        sorting: table.state.sorting,
         grouping,
         columnFilters,
         rowSelection,
-        pagination: { pageSize: table.getState().pagination.pageSize },
+        pagination: { pageSize: table.state.pagination.pageSize },
       },
       merges,
       // The FULL column tree (groups, headers, types, order, sizes), so an
@@ -2098,9 +2067,9 @@ export const App = ({
       const ts = (s.tableState ?? {}) as {
         columnOrder?: ColumnOrderState
         columnSizing?: Record<string, number>
-        columnPinning?: ColumnPinningState
+        columnPinning?: PersistedSheetView['columnPinning']
         columnVisibility?: Record<string, boolean>
-        rowPinning?: RowPinningState
+        rowPinning?: PersistedSheetView['rowPinning']
         sorting?: SortingState
         grouping?: GroupingState
         columnFilters?: ColumnFiltersState
@@ -2108,16 +2077,16 @@ export const App = ({
         pagination?: { pageSize?: number }
       }
       if (ts.columnOrder) setColumnOrder(ts.columnOrder)
-      if (ts.columnPinning) setColumnPinning(ts.columnPinning)
+      if (ts.columnPinning) setColumnPinning(readPins(ts.columnPinning))
       if (ts.columnVisibility) setColumnVisibility(ts.columnVisibility)
-      if (ts.rowPinning) setRowPinning(ts.rowPinning)
+      if (ts.rowPinning) setRowPinning({ top: ts.rowPinning.top ?? [], bottom: ts.rowPinning.bottom ?? [] })
       if (ts.columnSizing) table.setColumnSizing(ts.columnSizing)
       // Sort / group / filter / selection / paging: always SET (even to empty)
       // so importing a plain view also clears any of these left over from before.
       table.setSorting(ts.sorting ?? [])
       setGrouping(ts.grouping ?? [])
       setColumnFilters(ts.columnFilters ?? [])
-      setRowSelection(ts.rowSelection ?? {})
+      setRowSelection(readSelectedRows(ts.rowSelection))
       if (ts.pagination?.pageSize) table.setPageSize(ts.pagination.pageSize)
       setMerges((s.merges ?? []) as ColumnMerge[])
       // The clone: rebuild the exported column tree so the table's structure
@@ -2159,12 +2128,7 @@ export const App = ({
     if (view.columnOrder) setColumnOrder(view.columnOrder)
     if (view.columnVisibility) setColumnVisibility(view.columnVisibility)
     if (view.columnSizing) table.setColumnSizing(view.columnSizing)
-    if (view.columnPinning) {
-      setColumnPinning({
-        left: view.columnPinning.left ?? [],
-        right: view.columnPinning.right ?? [],
-      })
-    }
+    if (view.columnPinning) setColumnPinning(readPins(view.columnPinning))
     if (view.rowPinning) {
       setRowPinning({
         top: view.rowPinning.top ?? [],
@@ -2208,12 +2172,11 @@ export const App = ({
       return next.length === prev.length ? prev : next
     })
     setColumnPinning((prev) => {
-      const left = (prev.left ?? []).filter((id) => live.has(id))
-      const right = (prev.right ?? []).filter((id) => live.has(id))
-      return left.length === (prev.left ?? []).length &&
-        right.length === (prev.right ?? []).length
+      const start = prev.start.filter((id) => live.has(id))
+      const end = prev.end.filter((id) => live.has(id))
+      return start.length === prev.start.length && end.length === prev.end.length
         ? prev
-        : { left, right }
+        : { start, end }
     })
     // Sorting is uncontrolled, so it is pruned through the table instance.
     table.setSorting((prev) => {
@@ -2287,12 +2250,12 @@ export const App = ({
   ])
 
   React.useEffect(() => {
-    if (table.getState().columnFilters[0]?.id === 'fullName') {
-      if (table.getState().sorting[0]?.id !== 'fullName') {
+    if (table.state.columnFilters[0]?.id === 'fullName') {
+      if (table.state.sorting[0]?.id !== 'fullName') {
         table.setSorting([{ id: 'fullName', desc: false }])
       }
     }
-  }, [table.getState().columnFilters[0]?.id])
+  }, [table.state.columnFilters[0]?.id])
 
   return (
     // One viewport: the toolbar keeps its natural height, the table region takes
@@ -2489,8 +2452,8 @@ export const App = ({
                             hasPreviousPage={table.getCanPreviousPage()}
                             nextPage={table.nextPage}
                             pageCount={table.getPageCount()}
-                            pageIndex={table.getState().pagination.pageIndex}
-                            pageSize={table.getState().pagination.pageSize}
+                            pageIndex={table.state.pagination.pageIndex}
+                            pageSize={table.state.pagination.pageSize}
                             previousPage={table.previousPage}
                             setPageIndex={table.setPageIndex}
                             setPageSize={table.setPageSize}
@@ -2519,7 +2482,6 @@ export const App = ({
               <div className="min-h-0 flex-1">
                 <CustomTable
                   table={table}
-                  showColumnSizing={liveResize.show}
                   opsSlot={opsSlot}
                   readOnly={readOnly}
                   onAddRow={addRow}

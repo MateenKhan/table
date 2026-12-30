@@ -10,7 +10,7 @@ import './list/list.css'
 
 import React from 'react'
 import { MotionConfig } from 'framer-motion'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef } from './list/tanstack'
 import { ToastProvider, ConfirmProvider } from './ui'
 import { App, type ColumnInfo } from './App'
 import { useColumnFormatSync, type ColumnFormatOverrides } from './columnFormatSync'

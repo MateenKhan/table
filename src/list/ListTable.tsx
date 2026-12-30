@@ -1,17 +1,15 @@
 import React from 'react'
 import {
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
+  useTable,
+  type RowData,
   type ColumnFiltersState,
   type ExpandedState,
   type PaginationState,
   type SortingState,
   type Updater,
-  type VisibilityState,
+  type ColumnVisibilityState as VisibilityState,
 } from '@tanstack/react-table'
+import { listFeatures, normalizeColumns } from './tanstack'
 import { cx } from './classNames'
 import { EXPAND_COLUMN_ID, expandColumn } from './expandColumn'
 import { firstLeafId } from './firstLeafId'
@@ -30,10 +28,6 @@ import { ListToolbar } from './ListToolbar'
 import type { ListTableProps } from './types'
 import { useControllable } from './useControllable'
 
-const CORE_MODEL = getCoreRowModel()
-const FILTERED_MODEL = getFilteredRowModel()
-const SORTED_MODEL = getSortedRowModel()
-const PAGINATED_MODEL = getPaginationRowModel()
 const DEFAULT_PAGE_SIZES = [10, 25, 50, 100]
 const NO_SORTING: SortingState = []
 const NO_FILTERS: ColumnFiltersState = []
@@ -43,7 +37,7 @@ const NO_FORMATS: ColumnFormats = {}
 const NO_VISIBILITY: VisibilityState = {}
 const DEFAULT_COLUMN = { filterFn: 'includesString' as const, minSize: 100 }
 
-export function ListTable<TData>({
+export function ListTable<TData extends RowData>({
   columns,
   data,
   getRowId,
@@ -162,7 +156,7 @@ export function ListTable<TData>({
   const withExpander = !!renderExpanded && showExpandColumn
   const allColumns = React.useMemo(
     () => {
-      const formatted = withFormattedCells(columns)
+      const formatted = withFormattedCells(normalizeColumns(columns))
       return withExpander ? [expandColumn<TData>(), ...formatted] : formatted
     },
     [withExpander, columns],
@@ -170,8 +164,8 @@ export function ListTable<TData>({
 
   const [initialState] = React.useState(() => {
     const first = stickyFirstColumn ? firstLeafId(columns) : undefined
-    const left = [withExpander && EXPAND_COLUMN_ID, first].filter(Boolean) as string[]
-    return { columnPinning: { left } }
+    const start = [withExpander && EXPAND_COLUMN_ID, first].filter(Boolean) as string[]
+    return { columnPinning: { start, end: [] } }
   })
 
   const canExpand = React.useCallback(
@@ -179,7 +173,8 @@ export function ListTable<TData>({
     [getRowCanExpand],
   )
 
-  const table = useReactTable({
+  const table = useTable({
+    features: listFeatures,
     data,
     columns: allColumns,
     getRowId,
@@ -202,13 +197,9 @@ export function ListTable<TData>({
     autoResetPageIndex: false,
     enableColumnResizing: true,
     columnResizeMode: 'onChange',
-    getCoreRowModel: CORE_MODEL,
-    getFilteredRowModel: manual ? undefined : FILTERED_MODEL,
-    getSortedRowModel: manual ? undefined : SORTED_MODEL,
-    getPaginationRowModel: manual ? undefined : PAGINATED_MODEL,
   })
 
-  metaRef.current.listView = useListView(table, data, allColumns, columnFormats, setColumnFormats, formatOptions)
+  metaRef.current.listView = useListView(table, data, columnFormats, setColumnFormats, formatOptions)
 
   const pagerHidden =
     hidePagination === true ||

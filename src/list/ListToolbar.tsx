@@ -1,12 +1,13 @@
 import React from 'react'
-import type { Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { Table } from './tanstack'
 import { Icon } from './icons'
 import { ColumnsMenu } from './ColumnsMenu'
 import { downloadCsv, toCsv } from './csv'
 import { useLabels } from './labelsContext'
 import { useDebouncedCommit } from './useDebouncedCommit'
 
-type Props<TData> = {
+type Props<TData extends RowData> = {
   table: Table<TData>
   search: string
   onSearch: (value: string) => void
@@ -18,7 +19,7 @@ type Props<TData> = {
   children?: React.ReactNode
 }
 
-export function ListToolbar<TData>({
+export function ListToolbar<TData extends RowData>({
   table,
   search,
   onSearch,

@@ -17,4 +17,4 @@ export type {
   PaginationState,
   SortingState,
 } from './types'
-export type { ColumnDef, CellContext, Row } from '@tanstack/react-table'
+export type { ColumnDef, CellContext, Row } from './tanstack'

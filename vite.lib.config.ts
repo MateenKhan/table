@@ -25,6 +25,8 @@ const external = [
 ]
 
 export default defineConfig({
+  // Keep the demo site's public assets out of the npm package.
+  publicDir: false,
   plugins: [
     rollupReplace({
       preventAssignment: true,

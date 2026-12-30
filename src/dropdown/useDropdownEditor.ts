@@ -1,5 +1,6 @@
 import * as React from 'react'
-import type { RowData, Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import type { Table } from '../list/tanstack'
 import type { DropdownSettings } from '../columnTypes'
 import { existingOption, searchOptions, type DropdownOption, type RankedOption } from './optionSearch'
 

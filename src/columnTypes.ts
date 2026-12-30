@@ -1,4 +1,4 @@
-import { RowData } from '@tanstack/react-table'
+import type { RowData, TableFeatures } from '@tanstack/react-table'
 import { format as formatDate, parse as parseDate, parseISO, isValid } from 'date-fns'
 import type { CSSProperties } from 'react'
 import { existingOption, type OptionSearch } from './dropdown/optionSearch'
@@ -90,8 +90,8 @@ export const defaultDateFormat = (type?: ColumnType): string =>
 // Module augmentation is the idiomatic extension point - it keeps `meta`
 // strongly typed everywhere `columnDef.meta` is read.
 declare module '@tanstack/react-table' {
-  // TData / TValue are unused here but must match the original declaration.
-  interface ColumnMeta<TData extends RowData, TValue> extends TypeOptions {}
+  // The parameters are unused here but must match the original declaration.
+  interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue> extends TypeOptions {}
 }
 
 export const isNumericType = (type?: ColumnType) =>
