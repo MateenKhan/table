@@ -21,7 +21,7 @@ it. Attribution is preserved in [`LICENSE`](./LICENSE).
 
 ## TanStack Table v9 preview
 
-The `0.6.0-next.0` candidate uses [TanStack Table 9.3.8](https://tanstack.com/table/latest/docs/framework/react/guide/migrating)
+The `0.6.0-next.1` candidate uses [TanStack Table 9.3.8](https://tanstack.com/table/latest/docs/framework/react/guide/migrating)
 and requires Node 20+ and React 18+. Existing applications can stay on
 `@jugaaadi/table@latest`. Once the preview is published, opt in with
 `npm install @jugaaadi/table@next` and keep the same component and CSS imports.
